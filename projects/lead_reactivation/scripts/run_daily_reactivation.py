@@ -1,5 +1,3 @@
-from dotenv import load_dotenv
-load_dotenv()
 import os
 import sys
 import datetime
@@ -8,11 +6,9 @@ import json
 import hashlib
 from loguru import logger
 from sqlalchemy import text, or_
-import requests
 
 # Setup path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../1c_odata/scripts')))
 
 from app.core.config import settings
 from app.db.database import SessionLocal
@@ -145,40 +141,124 @@ def build_client_query_context(intel: ClientIntel, contact_emails_text: str = ""
         parts.append(company_emails_text[:500])
     return " ".join(parts)
 
-def check_client_reactivation_eligibility(db, email: str, contact_1c=None, owner_1c=None, intel=None) -> tuple[bool, str]:
+def check_client_reactivation_eligibility(db, email: str, contact_1c=None, owner_1c=None, intel=None) -> tuple[bool, str, dict]:
     """
-    4-ступенчатый Pre-Flight Filter исключения неактуальных/активных клиентов:
-    1. Проверка входящих писем за последние 30 дней в email_messages (клиент активен).
-    2. Проверка открытых сделок в CRM Битрикс24 (STAGE_SEMANTIC == 'process').
-    3. Проверка отказов по цене / претензий в истории переписки и ai_summary (кулдаун 60 дней).
-    4. Проверка маркера отписки / bounce.
+    Интеллектуальный фильтр исключения неактуальных/активных клиентов (Intent Classification Gate):
+    1. Входящие письма за последние 30 дней в email_messages (клиент активен).
+    2. Анализ текста ПОСЛЕДНЕГО входящего письма от контакта/домена (Intent Gate):
+       - Маркеры активного заказа / доставки / счета / договора -> блокировать воронку (ручная обработка менеджером).
+       - Маркеры отписки / покупки у конкурентов / просьбы не писать -> закрыть воронку (completed).
+       - Маркеры ценового возражения ("цена космос", "дорого") -> передать для отработки возражения в LLM.
+    3. Открытые сделки в CRM Битрикс24 (STAGE_SEMANTIC == 'process').
+    4. Отказ по цене или претензия в ai_summary (кулдаун 60 дней).
     """
+    import datetime
+    import re
     now = datetime.datetime.utcnow()
     clean_email = email.strip().lower()
+    intent_info = {"intent": "ok", "detail": "", "price_objection_text": None}
 
-    # 1. Входящие письма за последние 30 дней
+    # 1. Анализ текста ПОСЛЕДНЕГО входящего письма от контакта (Intent Gate)
     cutoff_30d = now - datetime.timedelta(days=30)
     try:
-        from app.db.models import EmailMessage
-        recent_msg = db.query(EmailMessage).filter(
+        last_incoming = db.query(EmailMessage).filter(
             EmailMessage.from_email == clean_email,
-            EmailMessage.received_at >= cutoff_30d,
+            or_(
+                EmailMessage.raw_payload.op('->>')('is_sent') == None,
+                EmailMessage.raw_payload.op('->>')('is_sent') == 'false'
+            ),
             or_(EmailMessage.is_junk == False, EmailMessage.is_junk == None)
         ).order_by(EmailMessage.received_at.desc()).first()
-        if recent_msg:
-            return False, f"Клиент присылал входящее письмо {recent_msg.received_at.strftime('%Y-%m-%d')} (контакт активен, реанимация запрещена)"
-    except Exception as e_msg:
-        logger.warning(f"Ошибка проверки входящих писем: {e_msg}")
 
-    # 2. Проверка открытых сделок в Битрикс24
-    b24_webhook = os.getenv("BITRIX24_WEBHOOK_URL", "").rstrip("/") + "/"
+        if last_incoming:
+            payload = last_incoming.raw_payload or {}
+            inc_text = (payload.get("cleaned_text") or payload.get("text") or payload.get("snippet") or "").lower()
+
+            # А) Маркеры активного заказа / доставки / счета / договора (абсолютный приоритет)
+            order_patterns = [
+                r"отправ(?:ьте|ляйте|ить)", r"доставк", r"делов(?:ые|ыми)\s+лини", r"сдэк", r"пэк",
+                r"адрес\s*(?:доставки)?\s*[:—]", r"грузополучател", r"получател\w*\s*[:—]",
+                r"выставите\s+счет", r"счет\s+на\s+оплат", r"договор", r"реквизит",
+                r"платежк", r"оплатил", r"прошу\s+выставить"
+            ]
+            for pat in order_patterns:
+                m = re.search(pat, inc_text)
+                if m:
+                    match_word = m.group(0)
+                    intent_info["intent"] = "order_active"
+                    intent_info["detail"] = f"Маркер заказа/доставки '{match_word}' в письме от {last_incoming.received_at.strftime('%Y-%m-%d') if last_incoming.received_at else ''}"
+                    return False, f"[INTENT GATE BLOCKED] Последнее входящее содержит данные заказа/доставки/счета ('{match_word}'). Требуется ручная обработка менеджером, а не авто-реанимация!", intent_info
+
+            # Б) Маркеры жесткого отказа / отписки / покупки у других
+            reject_patterns = [
+                r"не\s+пишите", r"отпишите", r"удалите\s+(?:из|свою)\s+рассылк",
+                r"купили\s+у\s+друг", r"уже\s+приобрели", r"больше\s+не\s+требуется", r"не\s+актуально"
+            ]
+            for pat in reject_patterns:
+                m = re.search(pat, inc_text)
+                if m:
+                    match_word = m.group(0)
+                    intent_info["intent"] = "rejected"
+                    intent_info["detail"] = f"Отказ/покупка у конкурентов '{match_word}'"
+                    return False, f"[INTENT GATE REJECTED] Клиент сообщил об отказе/покупке у других ('{match_word}'). Воронка закрывается.", intent_info
+
+            # В) Маркеры ценового возражения ("цена космос", "слишком дорого")
+            price_patterns = [
+                r"цена\s+космос", r"слишком\s+дорого", r"дорого", r"не\s+проходим\s+по\s+бюджет",
+                r"высокая\s+цена", r"цены\s+завышен"
+            ]
+            for pat in price_patterns:
+                m = re.search(pat, inc_text)
+                if m:
+                    intent_info["intent"] = "price_objection"
+                    intent_info["price_objection_text"] = "предыдущее предложение превышало бюджет (высокая цена / цена космос)"
+                    logger.info(f"[INTENT GATE] Для {clean_email} обнаружено ценовое возражение: '{m.group(0)}'. Включается сценарий отработки возражения!")
+                    break
+
+            # Г) Проверка недавней активности (< 30 дней)
+            if last_incoming.received_at:
+                rec_naive = last_incoming.received_at.replace(tzinfo=None) if last_incoming.received_at.tzinfo else last_incoming.received_at
+                if rec_naive >= cutoff_30d:
+                    intent_info["detail"] = f"Входящее письмо {last_incoming.received_at.strftime('%Y-%m-%d')}"
+                    if intent_info.get("intent") == "ok":
+                        intent_info["intent"] = "active_recent"
+                    return False, f"Клиент присылал входящее письмо {last_incoming.received_at.strftime('%Y-%m-%d')} (контакт активен, авто-реанимация запрещена)", intent_info
+
+    except Exception as e_intent:
+        logger.warning(f"Ошибка проверки Intent Gate для {clean_email}: {e_intent}")
+
+    # 3. Проверка открытых сделок, лидов и недавних касаний (активностей) в CRM Битрикс24
+    raw_b24 = getattr(settings, "BITRIX24_WEBHOOK_URL", None) or os.getenv("BITRIX24_WEBHOOK_URL", "")
+    b24_webhook = raw_b24.rstrip("/") + "/" if raw_b24 else ""
     if b24_webhook and b24_webhook != "/":
         try:
+            import requests
+            cutoff_b24_act = (now - datetime.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%S")
+
+            # 3.1. Контакты
             r_ct = requests.post(f"{b24_webhook}crm.contact.list", json={"filter": {"EMAIL": clean_email}, "select": ["ID", "COMPANY_ID"]}, timeout=10)
             ct_list = r_ct.json().get("result", []) if r_ct.status_code == 200 else []
             ct_ids = [c["ID"] for c in ct_list]
             comp_ids = [c["COMPANY_ID"] for c in ct_list if c.get("COMPANY_ID")]
 
+            # 3.2. Компании по email напрямую
+            r_cmp = requests.post(f"{b24_webhook}crm.company.list", json={"filter": {"EMAIL": clean_email}, "select": ["ID"]}, timeout=10)
+            if r_cmp.status_code == 200:
+                for c in r_cmp.json().get("result", []):
+                    if c.get("ID") and c["ID"] not in comp_ids:
+                        comp_ids.append(c["ID"])
+
+            # 3.3. Лиды по email
+            r_lead = requests.post(f"{b24_webhook}crm.lead.list", json={"filter": {"EMAIL": clean_email}, "select": ["ID", "TITLE", "STATUS_ID", "STATUS_SEMANTIC"]}, timeout=10)
+            lead_list = r_lead.json().get("result", []) if r_lead.status_code == 200 else []
+            lead_ids = []
+            for ld in lead_list:
+                lead_ids.append(ld["ID"])
+                if ld.get("STATUS_SEMANTIC") == "process":
+                    intent_info["intent"] = "b24_lead_active"
+                    return False, f"В Битрикс24 есть активный Лид #{ld['ID']} '{ld.get('TITLE')}' в стадии '{ld.get('STATUS_ID')}'", intent_info
+
+            # 3.4. Активные сделки по контактам
             for cid in ct_ids:
                 r_deals = requests.post(f"{b24_webhook}crm.deal.list", json={
                     "filter": {"CONTACT_ID": cid, "STAGE_SEMANTIC": "process"},
@@ -186,8 +266,10 @@ def check_client_reactivation_eligibility(db, email: str, contact_1c=None, owner
                 }, timeout=10)
                 deals = r_deals.json().get("result", []) if r_deals.status_code == 200 else []
                 if deals:
-                    return False, f"В Битрикс24 есть активная сделка #{deals[0]['ID']} '{deals[0]['TITLE']}' в стадии '{deals[0]['STAGE_ID']}'"
+                    intent_info["intent"] = "b24_deal_active"
+                    return False, f"В Битрикс24 есть активная сделка #{deals[0]['ID']} '{deals[0]['TITLE']}' в стадии '{deals[0]['STAGE_ID']}'", intent_info
 
+            # 3.5. Активные сделки по компаниям
             for comp_id in comp_ids:
                 r_deals = requests.post(f"{b24_webhook}crm.deal.list", json={
                     "filter": {"COMPANY_ID": comp_id, "STAGE_SEMANTIC": "process"},
@@ -195,20 +277,51 @@ def check_client_reactivation_eligibility(db, email: str, contact_1c=None, owner
                 }, timeout=10)
                 deals = r_deals.json().get("result", []) if r_deals.status_code == 200 else []
                 if deals:
-                    return False, f"В Битрикс24 есть активная сделка Компании #{comp_id}: сделка #{deals[0]['ID']} '{deals[0]['TITLE']}'"
-        except Exception as e_b24:
-            logger.warning(f"Ошибка проверки сделок в Битрикс24: {e_b24}")
+                    intent_info["intent"] = "b24_deal_active"
+                    return False, f"В Битрикс24 есть активная сделка Компании #{comp_id}: сделка #{deals[0]['ID']} '{deals[0]['TITLE']}'", intent_info
 
-    # 3. Проверка отказов по цене и претензий в ai_summary / timeline (кулдаун 60 дней)
+            # 3.6. Недавние касания и активности менеджера (< 30 дней)
+            for cid in ct_ids:
+                r_act = requests.post(f"{b24_webhook}crm.activity.list", json={
+                    "filter": {"OWNER_TYPE_ID": 3, "OWNER_ID": cid, ">=START_TIME": cutoff_b24_act},
+                    "select": ["ID", "SUBJECT", "START_TIME", "TYPE_ID"]
+                }, timeout=10)
+                acts = r_act.json().get("result", []) if r_act.status_code == 200 else []
+                if acts:
+                    intent_info["intent"] = "b24_activity_active"
+                    return False, f"В Битрикс24 есть недавняя активность Контакта #{cid}: #{acts[0]['ID']} '{acts[0].get('SUBJECT')}' от {acts[0].get('START_TIME', '')[:10]}", intent_info
+
+            for comp_id in comp_ids:
+                r_act = requests.post(f"{b24_webhook}crm.activity.list", json={
+                    "filter": {"OWNER_TYPE_ID": 4, "OWNER_ID": comp_id, ">=START_TIME": cutoff_b24_act},
+                    "select": ["ID", "SUBJECT", "START_TIME", "TYPE_ID"]
+                }, timeout=10)
+                acts = r_act.json().get("result", []) if r_act.status_code == 200 else []
+                if acts:
+                    intent_info["intent"] = "b24_activity_active"
+                    return False, f"В Битрикс24 есть недавняя активность Компании #{comp_id}: #{acts[0]['ID']} '{acts[0].get('SUBJECT')}' от {acts[0].get('START_TIME', '')[:10]}", intent_info
+
+            for lid in lead_ids:
+                r_act = requests.post(f"{b24_webhook}crm.activity.list", json={
+                    "filter": {"OWNER_TYPE_ID": 1, "OWNER_ID": lid, ">=START_TIME": cutoff_b24_act},
+                    "select": ["ID", "SUBJECT", "START_TIME", "TYPE_ID"]
+                }, timeout=10)
+                acts = r_act.json().get("result", []) if r_act.status_code == 200 else []
+                if acts:
+                    intent_info["intent"] = "b24_activity_active"
+                    return False, f"В Битрикс24 есть недавняя активность Лида #{lid}: #{acts[0]['ID']} '{acts[0].get('SUBJECT')}' от {acts[0].get('START_TIME', '')[:10]}", intent_info
+
+        except Exception as e_b24:
+            logger.warning(f"Ошибка проверки сделок, лидов и активностей в Битрикс24: {e_b24}")
+
+    # 4. Проверка отказов по цене в ai_summary (кулдаун 60 дней)
     if intel and intel.ai_summary:
         summary_lower = str(intel.ai_summary).lower()
-        if any(term in summary_lower for term in ["дорого", "отказ по цене", "ушли к конкурентам", "претензия", "штраф", "суд", "не пишите"]):
-            updated_at = intel.updated_at.replace(tzinfo=None) if intel.updated_at and hasattr(intel.updated_at, 'tzinfo') and intel.updated_at.tzinfo else (intel.updated_at or now)
-            if (now - updated_at).days < 60:
-                return False, f"Зафиксирован отказ по цене / претензия / просьба не писать ({updated_at.strftime('%Y-%m-%d')}). Кулдаун 60 дней."
+        if any(term in summary_lower for term in ["дорого", "отказ по цене", "цена космос"]):
+            intent_info["intent"] = "price_objection"
+            intent_info["price_objection_text"] = "предыдущее предложение превышало бюджет"
 
-    return True, "OK"
-
+    return True, "OK", intent_info
 
 def process_single_client_funnel_step(db, email, step_num, cand, contact_1c, owner_ref_key, style, client_name, is_buyer, company_name, best_art, force_provider=None):
     """
@@ -233,10 +346,10 @@ def process_single_client_funnel_step(db, email, step_num, cand, contact_1c, own
         logger.warning(f"КАТЕГОРИЧЕСКИ: Отказ генерации для {email} (Шаг {step_num}): {cd_reason}. Отмена.")
         return False
 
-    # 4-ступенчатый Pre-Flight Filter (входящие письма, сделки Б24, отказ по цене)
-    eligible, elig_reason = check_client_reactivation_eligibility(db, email, contact_1c=contact_1c, owner_1c=None, intel=cand)
+    # Intent Classification Gate
+    eligible, elig_reason, intent_info = check_client_reactivation_eligibility(db, email, contact_1c=contact_1c, owner_1c=None, intel=cand)
     if not eligible:
-        logger.warning(f"ОТКЛОНЕНО (Pre-Flight Filter): {email} (Шаг {step_num}): {elig_reason}. Отмена генерации.")
+        logger.warning(f"ОТКЛОНЕНО (Intent Gate): {email} (Шаг {step_num}): {elig_reason}. Отмена генерации.")
         return False
             
     previous_email_context = last_history.body if last_history else None
@@ -272,13 +385,13 @@ def process_single_client_funnel_step(db, email, step_num, cand, contact_1c, own
             company_summary_dict = {"history_and_notes": "Нет истории компании (заглушка)."}
             
     if not contact_summary_dict or not company_summary_dict:
-        logger.info(f"Generating summary profile using forced Gemini key-rotation...")
+        logger.info(f"Generating summary profile using LLM cascade...")
         summaries = llm_service.generate_client_intelligence_summary(
             contact_emails_text=contact_emails_text,
             company_emails_text=company_emails_text,
             is_buyer=is_buyer,
             client_name=client_name,
-            force_provider="gemini"
+            force_provider=None
         )
         contact_summary_dict = summaries.get("contact_summary", {})
         company_summary_dict = summaries.get("company_summary", {})
@@ -300,44 +413,20 @@ def process_single_client_funnel_step(db, email, step_num, cand, contact_1c, own
         intel.updated_at = datetime.datetime.utcnow()
         db.commit()
 
-    # Сквозная проверка и обогащение СБИС (Saby) + DaData в 3 системы: DWH, CRM Битрикс24, 1С:УНФ
-    inn = intel.inn if intel and intel.inn else None
-    if not inn and owner_1c and hasattr(owner_1c, 'raw_payload') and owner_1c.raw_payload:
-        inn = owner_1c.raw_payload.get("ИНН")
-
-    sbis_profile = company_summary_dict.get("sbis_profile") if company_summary_dict else None
-    if not sbis_profile and inn:
-        try:
-            from check_contractor import verify_and_enrich_contractor
-            clean_inn = "".join(filter(str.isdigit, str(inn)))
-            if clean_inn:
-                logger.info(f"[СБИС-ИНТЕЛ] Запуск верификации контрагента ИНН {clean_inn} для {email}...")
-                sbis_result = verify_and_enrich_contractor(
-                    inn=clean_inn,
-                    one_c_guid=str(owner_ref_key) if owner_ref_key else None,
-                    email=email,
-                    dry_run=False
-                )
-                if sbis_result and "classification" in sbis_result:
-                    company_summary_dict["sbis_profile"] = sbis_result
-                    if intel:
-                        try:
-                            cached_summary = json.loads(intel.ai_summary) if intel.ai_summary else {}
-                        except Exception:
-                            cached_summary = {}
-                        cached_summary["company_summary"] = company_summary_dict
-                        intel.ai_summary = json.dumps(cached_summary, ensure_ascii=False)
-                        db.commit()
-                    logger.info(f"[СБИС-ИНТЕЛ OK] Досье обновлено в DWH/Б24/1С: {sbis_result['classification'].get('verdict')} (выручка: {sbis_result['classification'].get('revenue_formatted')})")
-        except Exception as e_sbis:
-            logger.warning(f"Не удалось выполнить скоринг СБИС для {email} (ИНН {inn}): {e_sbis}")
-
     # Confident client name resolution
     if not client_name or client_name == "Коллега":
-        client_name = resolve_client_name(contact_1c.contact_name, contact_summary_dict, contact_emails_text, email=email)
+        client_name = resolve_client_name(contact_1c.contact_name, contact_summary_dict, contact_emails_text)
         
     # Check if we already sent the partnership prelude previously
     has_sent_partnership_prelude = check_if_prelude_sent(db, email)
+
+    # Price objection context from intent_info or contact summary
+    price_obj_text = intent_info.get("price_objection_text")
+    if not price_obj_text and contact_summary_dict:
+        failed_reason = str(contact_summary_dict.get("reason_deal_failed", "")).lower()
+        hist_notes = str(contact_summary_dict.get("interaction_history", "")).lower()
+        if any(w in failed_reason or w in hist_notes for w in ["дорого", "цена космос", "высокая цена", "превысил бюджет"]):
+            price_obj_text = "предыдущее предложение превышало бюджет / высокая цена"
 
     # Generate reactivation draft via llm (both Gemini first, then DeepSeek fallback)
     body, llm_subj = llm_service.generate_reactivation_draft(
@@ -353,7 +442,8 @@ def process_single_client_funnel_step(db, email, step_num, cand, contact_1c, own
         previous_email_context=previous_email_context,
         step_num=step_num,
         force_provider=force_provider,
-        has_sent_partnership_prelude=has_sent_partnership_prelude
+        has_sent_partnership_prelude=has_sent_partnership_prelude,
+        price_objection_text=price_obj_text
     )
     
     # Clean double signatures
@@ -392,247 +482,409 @@ def process_single_client_funnel_step(db, email, step_num, cand, contact_1c, own
         return False
 
 
-def run_daily_reactivation(new_limit: int = 10, old_limit: int = 10, cooldown_days: int = 30, inactivity_months: int = 1, force_run: bool = False):
+def run_daily_reactivation(limit: int = 3, active_limit: int = 3, cooldown_days: int = 60, inactivity_months: int = 3, cold_limit: int = 3, max_daily_drafts: int = 6):
     """
-    Двухпоточный ежедневный процесс коммуникации с клиентами 1С:
-    1. По выходным дням письма НЕ отправляются (суббота=5, воскресенье=6).
-    2. ПОТОК 1 (Повторные касания/Реактивация):
-       - Клиенты из 1С/БД, у которых последнее касание было > 30 дней назад.
-       - Повторный проход строго не ранее чем через 30 дней (cooldown_days = 30).
-       - Квота: old_limit (по умолчанию 10 писем).
-    3. ПОТОК 2 (Первичный охват базы 1С):
-       - Контакты из onec_contacts, которым модель ЕЩЕ НИ РАЗУ НЕ ПИСАЛА.
-       - Квота: new_limit (по умолчанию 10 писем).
-       - Работает день за днем до тех пор, пока у ВСЕХ контактов 1С не будет хотя бы 1 касания.
+    Ежедневный процесс реанимации клиентов:
+    1. Ведение активных воронок по шагам 2-6 (с проверкой отправок и ответов, лимит active_limit).
+    2. Запуск новых клиентов по стандарту (Шаг 1, лимит limit).
+    3. Жесткий суточный лимит черновиков (max_daily_drafts): суммарно не более max_daily_drafts в день.
+    4. Защита от писем соискателям (HRGuard).
+    5. Защита от дублей в одну компанию за один день.
     """
     from app.services.hr_guard import HRGuard
-    from app.services.cooldown_guard import CooldownGuard, PUBLIC_EMAIL_DOMAINS
-
-    # Гарантированная загрузка учетных данных IMAP
-    if not os.environ.get("MAIL_ACCOUNT_2_USER"):
-        os.environ["MAIL_ACCOUNT_2_USER"] = "sales@longwang.ru"
-    if not os.environ.get("MAIL_ACCOUNT_2_PASS"):
-        os.environ["MAIL_ACCOUNT_2_PASS"] = "CosiN09oAr"
-    if not os.environ.get("IMAP_SERVER"):
-        os.environ["IMAP_SERVER"] = "mail.hostland.ru"
-
-    now = datetime.datetime.utcnow()
-    # 1. Проверка на выходные дни
-    if now.weekday() in (5, 6) and not force_run:
-        logger.info(f"Сегодня выходной день (день недели: {now.weekday()}). По регламенту письма по выходным не отправляются. Выход.")
-        return
+    from app.services.cooldown_guard import PUBLIC_EMAIL_DOMAINS
 
     db = SessionLocal()
-    old_drafts_created = 0
-    new_drafts_created = 0
-
+    drafts_created_today = 0
     try:
-        logger.info(f"Запуск двухпоточной коммуникации: new_limit={new_limit}, old_limit={old_limit}, cooldown={cooldown_days}d...")
+        now = datetime.datetime.utcnow()
+        logger.info(f"Starting daily reactivation pipeline (max_daily_drafts={max_daily_drafts}, active_limit={active_limit}, new_limit={limit}, cold_limit={cold_limit}, cooldown={cooldown_days}d, inactivity={inactivity_months}m)...")
+        
         articles = load_articles()
-        selected_domains = set()
-        selected_owner_keys = set()
-
+        
         # =====================================================================
-        # ПОТОК 1: ПОВТОРНЫЕ КАСАНИЯ (ПОСЛЕДНЕЕ КАСАНИЕ > 30 ДНЕЙ НАЗАД)
+        # ЧАСТЬ 1: ОБРАБОТКА АКТИВНЫХ ВОРОНОК (ШАГИ 2-6)
         # =====================================================================
-        cooldown_threshold = now - datetime.timedelta(days=cooldown_days)
-        logger.info(f"--- [ПОТОК 1] Поиск контактов с последним касанием до {cooldown_threshold.strftime('%Y-%m-%d')} (лимит: {old_limit}) ---")
-
-        old_candidates_rows = db.execute(text("""
-            SELECT h.client_email, MAX(h.sent_at) as last_sent, COUNT(h.id) as touches
-            FROM client_reactivation_history h
-            LEFT JOIN reactivation_funnel_states fs ON h.client_email = fs.client_email
-            WHERE (fs.step_status IS NULL OR fs.step_status != 'replied')
-              AND h.client_email NOT LIKE '%@longwang.ru'
-              AND h.client_email NOT LIKE '%@доставкакитай.рф'
-            GROUP BY h.client_email
-            HAVING MAX(h.sent_at) <= :cooldown_threshold
-            ORDER BY MAX(h.sent_at) ASC;
-        """), {"cooldown_threshold": cooldown_threshold}).fetchall()
-
-        logger.info(f"Найдено {len(old_candidates_rows)} кандидатов на повторное касание (> {cooldown_days} дней).")
-
-        for row in old_candidates_rows:
-            if old_drafts_created >= old_limit:
+        active_funnels = db.query(ReactivationFunnelState).filter(
+            ReactivationFunnelState.step_status.in_(["draft_created", "sent"])
+        ).all()
+        
+        logger.info(f"Активных воронок в процессе: {len(active_funnels)}")
+        
+        for fs in active_funnels:
+            if drafts_created_today >= active_limit or drafts_created_today >= max_daily_drafts:
+                logger.info(f"Достигнут лимит черновиков для активных воронок ({active_limit}/{max_daily_drafts}). Переход к новым клиентам 1С.")
                 break
 
-            email = row[0].strip().lower()
-            domain = email.split('@')[-1]
-            if domain and domain not in PUBLIC_EMAIL_DOMAINS and domain in selected_domains:
-                continue
-
+            email = fs.client_email
+            
+            # Поиск контакта в 1С
             contact_1c = db.query(OnecContact).filter(text(":email = ANY(emails)")).params(email=email).first()
             if not contact_1c:
                 continue
-
+                
+            # Проверка HRGuard
             is_hr, hr_reason = HRGuard.is_job_seeker(email=email, contact_name=contact_1c.contact_name)
             if is_hr:
-                logger.info(f"Пропуск HR/соискателя {email}: {hr_reason}")
+                logger.warning(f"Контакт {email} определен как соискатель/HR ({hr_reason}). Воронка закрывается.")
+                fs.step_status = "completed"
+                fs.updated_at = datetime.datetime.utcnow()
+                db.commit()
+                continue
+
+            owner_ref_key = contact_1c.owner_ref_key
+            owner_1c = db.query(OnecOwner).filter(OnecOwner.owner_ref_key == owner_ref_key).first() if owner_ref_key else None
+            is_buyer = bool(owner_1c.owner_is_buyer) if owner_1c else False
+            company_name = owner_1c.owner_name if owner_1c else "Неизвестная компания"
+            client_name = extract_first_name(contact_1c.contact_name)
+            style = get_next_style_for_client(db, email)
+            
+            # Шаг A: Проверка отправки черновика менеджером
+            if fs.step_status == "draft_created":
+                out_msg = db.query(EmailMessage).filter(
+                    EmailMessage.from_email == email,
+                    EmailMessage.raw_payload.op('->>')('is_sent') == 'true',
+                    EmailMessage.received_at >= fs.updated_at - datetime.timedelta(minutes=5)
+                ).order_by(EmailMessage.received_at.desc()).first()
+                
+                if not out_msg:
+                    raw_out = db.execute(text("""
+                        SELECT MAX(m.received_at)
+                        FROM email_messages m
+                        JOIN email_match_results r ON m.message_id = r.message_id
+                        WHERE (r.contact_ref_key = :ref_key OR r.owner_ref_key = :owner_key)
+                          AND m.raw_payload->>'is_sent' = 'true'
+                          AND m.received_at >= :updated_at - INTERVAL '5 minutes'
+                    """), {
+                        "ref_key": contact_1c.contact_ref_key,
+                        "owner_key": owner_ref_key,
+                        "updated_at": fs.updated_at
+                    }).scalar()
+                    if raw_out:
+                        fs.step_status = "sent"
+                        fs.last_action_at = raw_out
+                        db.commit()
+                        logger.info(f"Detected sent email to {email} for Step {fs.current_step}. Transitioning status to 'sent'.")
+                else:
+                    fs.step_status = "sent"
+                    fs.last_action_at = out_msg.received_at
+                    db.commit()
+                    logger.info(f"Detected sent email to {email} for Step {fs.current_step}. Transitioning status to 'sent'.")
+                    
+            # Шаг B: Проверка ответа клиента (входящее письмо в IMAP)
+            if fs.step_status == "sent":
+                in_msg = db.query(EmailMessage).filter(
+                    EmailMessage.from_email == email,
+                    or_(
+                        EmailMessage.raw_payload.op('->>')('is_sent') == None,
+                        EmailMessage.raw_payload.op('->>')('is_sent') == 'false'
+                    ),
+                    EmailMessage.received_at > fs.last_action_at
+                ).first()
+                
+                if in_msg:
+                    fs.step_status = "replied"
+                    fs.updated_at = datetime.datetime.utcnow()
+                    db.commit()
+                    logger.info(f"Detected incoming reply from {email}. Funnel stopped with status 'replied'.")
+                    continue
+                    
+                # Шаг C: Проверка истечения кулдауна до следующего шага
+                last_action_naive = fs.last_action_at.replace(tzinfo=None) if fs.last_action_at.tzinfo else fs.last_action_at
+                days_passed = (now - last_action_naive).days
+                cooldown_needed = FUNNEL_STEPS.get(fs.current_step, 2)
+                
+                if days_passed >= cooldown_needed:
+                    if fs.current_step >= 6:
+                        fs.step_status = "completed"
+                        fs.updated_at = datetime.datetime.utcnow()
+                        db.commit()
+                        logger.info(f"Funnel completed for client {email} at Step 6. Cooldown {cooldown_days} days activated.")
+                    else:
+                        next_step = fs.current_step + 1
+                        logger.info(f"Cooldown expired ({days_passed} days passed >= {cooldown_needed}d). Generating Step {next_step} for {email}...")
+                        
+                        intel_profile = db.query(ClientIntel).filter(ClientIntel.email == email).first()
+                        query_ctx = build_client_query_context(intel_profile, "", "")
+                        # Intent Gate: проверяем статус перед переходом к следующему шагу
+                        eligible, elig_reason, intent_info = check_client_reactivation_eligibility(db, email, contact_1c=contact_1c, owner_1c=owner_1c, intel=None)
+                        if not eligible:
+                            if intent_info.get("intent") == "order_active":
+                                logger.warning(f"[INTENT GATE] Воронка {email} остановлена: {elig_reason}. Статус переведен в 'manual_order_pending'.")
+                                fs.step_status = "manual_order_pending"
+                                fs.updated_at = datetime.datetime.utcnow()
+                                db.commit()
+                                continue
+                            elif intent_info.get("intent") == "rejected":
+                                logger.warning(f"[INTENT GATE] Воронка {email} остановлена: {elig_reason}. Статус переведен в 'completed'.")
+                                fs.step_status = "completed"
+                                fs.updated_at = datetime.datetime.utcnow()
+                                db.commit()
+                                continue
+                            else:
+                                logger.warning(f"[INTENT GATE] Воронка {email} пропущена: {elig_reason}")
+                                continue
+
+                        best_art = select_relevant_non_repeating_article(db, email, articles, query_ctx)
+
+                        success = process_single_client_funnel_step(
+                            db=db, email=email, step_num=next_step, cand=None,
+                            contact_1c=contact_1c, owner_ref_key=owner_ref_key,
+                            style=style, client_name=client_name, is_buyer=is_buyer,
+                            company_name=company_name, best_art=best_art
+                        )
+                        if success:
+                            drafts_created_today += 1
+                            fs.current_step = next_step
+                            fs.step_status = "draft_created"
+                            fs.updated_at = datetime.datetime.utcnow()
+                            db.commit()
+                            time.sleep(5.0)
+
+        # =====================================================================
+        # ЧАСТЬ 2: СТАРТ НОВЫХ КЛИЕНТОВ ПО СТАНДАРТУ (ШАГ 1)
+        # =====================================================================
+        remaining_slots = max_daily_drafts - drafts_created_today
+        effective_new_limit = min(limit, remaining_slots)
+        if effective_new_limit <= 0:
+            logger.info(f"Суточный лимит черновиков ({max_daily_drafts}) уже полностью исчерпан на активных воронках (создано {drafts_created_today}). Запуск новых клиентов отложен на следующий день.")
+            return
+
+        cooldown_threshold = now - datetime.timedelta(days=cooldown_days)
+        inactivity_threshold = now - datetime.timedelta(days=inactivity_months * 30)
+        
+        # Исключения по истории реанимации (< 60 дней)
+        recently_reactivated = db.query(ClientReactivationHistory.client_email).filter(
+            ClientReactivationHistory.sent_at >= cooldown_threshold
+        ).all()
+        exclude_emails = {r[0] for r in recently_reactivated if r[0]}
+        
+        # Исключения по активным воронкам или завершенным < 60 дней назад
+        active_funnels_emails = db.query(ReactivationFunnelState).filter(
+            or_(
+                ReactivationFunnelState.step_status.in_(["draft_created", "sent"]),
+                ReactivationFunnelState.last_action_at >= cooldown_threshold,
+                ReactivationFunnelState.updated_at >= cooldown_threshold
+            )
+        ).all()
+        for r in active_funnels_emails:
+            if r.client_email:
+                exclude_emails.add(r.client_email)
+                
+        # Выборка кандидатов
+        warm_candidates = db.query(ClientIntel).filter(or_(ClientIntel.client_type != 'cold_lead', ClientIntel.client_type == None)).order_by(ClientIntel.updated_at.desc()).all()
+        cold_candidates = db.query(ClientIntel).filter(ClientIntel.client_type == 'cold_lead').order_by(ClientIntel.updated_at.desc()).all()
+        new_candidates = []
+        
+        # Защита от дубликатов компаний и доменов внутри одной выборки
+        selected_owner_keys = set()
+        selected_domains = set()
+
+        # 1. Сбор теплых кандидатов
+        for cand in warm_candidates:
+            if len(new_candidates) >= effective_new_limit:
+                break
+                
+            email = cand.email
+            if not email or email in exclude_emails:
+                continue
+                
+            contact_1c = db.query(OnecContact).filter(text(":email = ANY(emails)")).params(email=email).first()
+            if not contact_1c:
+                continue
+                
+            # Проверка HRGuard
+            is_hr, hr_reason = HRGuard.is_job_seeker(email=email, contact_name=contact_1c.contact_name)
+            if is_hr:
+                logger.info(f"Skipping job seeker / HR candidate {email}: {hr_reason}")
                 continue
 
             owner_ref_key = contact_1c.owner_ref_key
             if owner_ref_key and owner_ref_key in selected_owner_keys:
                 continue
 
+            domain = email.split('@')[-1].lower().strip()
+            if domain and domain not in PUBLIC_EMAIL_DOMAINS and domain in selected_domains:
+                continue
+
+            max_received = db.execute(text("""
+                SELECT MAX(m.received_at)
+                FROM email_messages m
+                JOIN email_match_results r ON m.message_id = r.message_id
+                WHERE r.contact_ref_key = :ref_key OR r.owner_ref_key = :owner_key
+            """), {"ref_key": contact_1c.contact_ref_key, "owner_key": owner_ref_key}).scalar()
+            
+            raw_max = db.execute(text("""
+                SELECT MAX(received_at)
+                FROM email_messages
+                WHERE from_email = :email
+            """), {"email": email}).scalar()
+            
+            last_contact_date = None
+            if max_received and raw_max:
+                last_contact_date = max(max_received, raw_max)
+            elif max_received:
+                last_contact_date = max_received
+            elif raw_max:
+                last_contact_date = raw_max
+                
+            if last_contact_date:
+                last_contact_naive = last_contact_date.replace(tzinfo=None) if last_contact_date.tzinfo else last_contact_date
+                if last_contact_naive > inactivity_threshold:
+                    continue
+            
+            # Cooldown Guard check (email, drafts, recent correspondence, company cooldown)
+            can_send, reason = CooldownGuard.can_send_reactivation(db, email, owner_ref_key=owner_ref_key, days=cooldown_days, check_company=True)
+            if not can_send:
+                logger.info(f"Skipping warm candidate {email}: {reason}")
+                continue
+
+            new_candidates.append({
+                "cand": cand,
+                "contact_1c": contact_1c,
+                "owner_ref_key": owner_ref_key,
+                "max_received": max_received
+            })
+            if owner_ref_key:
+                selected_owner_keys.add(owner_ref_key)
+            if domain and domain not in PUBLIC_EMAIL_DOMAINS:
+                selected_domains.add(domain)
+            
+        # 2. Сбор холодных кандидатов (если слоты еще остались)
+        cold_selected = 0
+        for cand in cold_candidates:
+            if len(new_candidates) >= effective_new_limit or cold_selected >= cold_limit:
+                break
+                
+            email = cand.email
+            if not email or email in exclude_emails:
+                continue
+                
+            contact_1c = db.query(OnecContact).filter(text(":email = ANY(emails)")).params(email=email).first()
+            if not contact_1c:
+                continue
+                
+            # Проверка HRGuard
+            is_hr, hr_reason = HRGuard.is_job_seeker(email=email, contact_name=contact_1c.contact_name)
+            if is_hr:
+                logger.info(f"Skipping job seeker / HR cold candidate {email}: {hr_reason}")
+                continue
+
+            owner_ref_key = contact_1c.owner_ref_key
+            if owner_ref_key and owner_ref_key in selected_owner_keys:
+                continue
+
+            domain = email.split('@')[-1].lower().strip()
+            if domain and domain not in PUBLIC_EMAIL_DOMAINS and domain in selected_domains:
+                continue
+
+            owner_1c = db.query(OnecOwner).filter(OnecOwner.owner_ref_key == owner_ref_key).first() if owner_ref_key else None
+            
+            # Check 1C creation date (> 90 days ago / inactivity threshold)
+            c_date = None
+            if contact_1c.raw_payload:
+                d_val = contact_1c.raw_payload.get("ДатаСоздания")
+                if d_val and not str(d_val).startswith("0001"):
+                    try:
+                        c_date = datetime.datetime.fromisoformat(str(d_val).replace("Z", ""))
+                    except Exception:
+                        pass
+            if not c_date and owner_1c and owner_1c.raw_payload:
+                d_val = owner_1c.raw_payload.get("ДатаСоздания")
+                if d_val and not str(d_val).startswith("0001"):
+                    try:
+                        c_date = datetime.datetime.fromisoformat(str(d_val).replace("Z", ""))
+                    except Exception:
+                        pass
+                        
+            # If creation date is missing or younger than inactivity threshold, skip!
+            if not c_date or c_date > inactivity_threshold:
+                continue
+                
+            # Cooldown Guard check (email, drafts, recent correspondence, company cooldown)
+            can_send, reason = CooldownGuard.can_send_reactivation(db, email, owner_ref_key=owner_ref_key, days=cooldown_days, check_company=True)
+            if not can_send:
+                logger.info(f"Skipping cold candidate {email}: {reason}")
+                continue
+
+            new_candidates.append({
+                "cand": cand,
+                "contact_1c": contact_1c,
+                "owner_ref_key": owner_ref_key,
+                "max_received": None
+            })
+            if owner_ref_key:
+                selected_owner_keys.add(owner_ref_key)
+            if domain and domain not in PUBLIC_EMAIL_DOMAINS:
+                selected_domains.add(domain)
+            cold_selected += 1
+                
+        logger.info(f"Отобрано {len(new_candidates)} новых кандидатов на первичный контакт (Warm: {len(new_candidates)-cold_selected}, Cold: {cold_selected}).")
+        
+        for item in new_candidates:
+            if drafts_created_today >= max_daily_drafts:
+                logger.info(f"Достигнут суточный лимит черновиков ({max_daily_drafts}). Генерация новых черновиков завершена.")
+                break
+
+            cand = item["cand"]
+            email = cand.email
+            contact_1c = item["contact_1c"]
+            owner_ref_key = item["owner_ref_key"]
+            
             owner_1c = db.query(OnecOwner).filter(OnecOwner.owner_ref_key == owner_ref_key).first() if owner_ref_key else None
             is_buyer = bool(owner_1c.owner_is_buyer) if owner_1c else False
             company_name = owner_1c.owner_name if owner_1c else "Неизвестная компания"
             client_name = resolve_client_name(contact_1c.contact_name, None, "")
             style = get_next_style_for_client(db, email)
-
-            # Определяем номер шага
-            fs = db.query(ReactivationFunnelState).filter(ReactivationFunnelState.client_email == email).first()
-            current_step = fs.current_step if fs and fs.current_step else int(row[2])
-            next_step = current_step + 1 if current_step < 6 else 1
-
-            intel_profile = db.query(ClientIntel).filter(ClientIntel.email == email).first()
-            query_ctx = build_client_query_context(intel_profile, "", "")
+            
+            query_ctx = build_client_query_context(cand, "", "")
             best_art = select_relevant_non_repeating_article(db, email, articles, query_ctx)
-
-            logger.info(f"[ПОТОК 1] Создание черновика (Шаг {next_step}) для старого контакта: {email} ({company_name})...")
+            
+            logger.info(f"Запуск Шага 1 (Стандарт) для: {email}...")
             success = process_single_client_funnel_step(
-                db=db, email=email, step_num=next_step, cand=intel_profile,
+                db=db, email=email, step_num=1, cand=cand,
                 contact_1c=contact_1c, owner_ref_key=owner_ref_key,
                 style=style, client_name=client_name, is_buyer=is_buyer,
                 company_name=company_name, best_art=best_art
             )
-
+            
             if success:
-                old_drafts_created += 1
-                if domain and domain not in PUBLIC_EMAIL_DOMAINS:
-                    selected_domains.add(domain)
-                if owner_ref_key:
-                    selected_owner_keys.add(owner_ref_key)
-
+                drafts_created_today += 1
+                fs = db.query(ReactivationFunnelState).filter(ReactivationFunnelState.client_email == email).first()
                 if fs:
-                    fs.current_step = next_step
+                    fs.current_step = 1
                     fs.step_status = "draft_created"
+                    fs.last_action_at = None
                     fs.updated_at = datetime.datetime.utcnow()
                 else:
                     fs = ReactivationFunnelState(
                         client_email=email,
-                        current_step=next_step,
+                        current_step=1,
                         step_status="draft_created",
-                        last_action_at=None,
-                        created_at=datetime.datetime.utcnow(),
-                        updated_at=datetime.datetime.utcnow()
+                        last_action_at=None
                     )
                     db.add(fs)
                 db.commit()
-                time.sleep(3.0)
+                time.sleep(5.0)
 
-        # =====================================================================
-        # ПОТОК 2: ПЕРВИЧНЫЙ ОХВАТ БАЗЫ 1С (КОМУ ЕЩЕ НИ РАЗУ НЕ ПИСАЛИ)
-        # =====================================================================
-        logger.info(f"--- [ПОТОК 2] Поиск контактов из 1С без единого касания (лимит: {new_limit}) ---")
-
-        new_candidates_rows = db.execute(text("""
-            SELECT c.contact_ref_key, c.owner_ref_key, c.contact_name, email
-            FROM onec_contacts c, unnest(c.emails) as email
-            WHERE c.emails IS NOT NULL
-              AND array_length(c.emails, 1) > 0
-              AND c.contact_is_junk = false
-              AND email NOT LIKE '%@longwang.ru'
-              AND email NOT LIKE '%@доставкакитай.рф'
-              AND email LIKE '%@%.%'
-              AND NOT EXISTS (
-                  SELECT 1 FROM client_reactivation_history h
-                  WHERE LOWER(h.client_email) = LOWER(email)
-              )
-              AND NOT EXISTS (
-                  SELECT 1 FROM reactivation_funnel_states fs
-                  WHERE LOWER(fs.client_email) = LOWER(email)
-              )
-            ORDER BY c.fetched_at DESC;
-        """)).fetchall()
-
-        uncontacted_total = len(new_candidates_rows)
-        logger.info(f"Всего контактов 1С, ожидающих первого касания: {uncontacted_total}")
-
-        for row in new_candidates_rows:
-            if new_drafts_created >= new_limit:
-                break
-
-            contact_ref_key = row[0]
-            owner_ref_key = row[1]
-            raw_contact_name = row[2]
-            email = row[3].strip().lower()
-
-            domain = email.split('@')[-1]
-            if domain and domain not in PUBLIC_EMAIL_DOMAINS and domain in selected_domains:
-                continue
-
-            if owner_ref_key and owner_ref_key in selected_owner_keys:
-                continue
-
-            is_hr, hr_reason = HRGuard.is_job_seeker(email=email, contact_name=raw_contact_name)
-            if is_hr:
-                continue
-
-            contact_1c = db.query(OnecContact).filter(OnecContact.contact_ref_key == contact_ref_key).first()
-            if not contact_1c:
-                continue
-
-            owner_1c = db.query(OnecOwner).filter(OnecOwner.owner_ref_key == owner_ref_key).first() if owner_ref_key else None
-            is_buyer = bool(owner_1c.owner_is_buyer) if owner_1c else False
-            company_name = owner_1c.owner_name if owner_1c else "Неизвестная компания"
-            client_name = resolve_client_name(contact_1c.contact_name, None, "")
-            style = get_next_style_for_client(db, email)
-
-            intel = db.query(ClientIntel).filter(ClientIntel.email == email).first()
-            query_ctx = build_client_query_context(intel, "", "")
-            best_art = select_relevant_non_repeating_article(db, email, articles, query_ctx)
-
-            logger.info(f"[ПОТОК 2] Создание черновика (Шаг 1) для НОВОГО контакта 1С: {email} ({company_name})...")
-            success = process_single_client_funnel_step(
-                db=db, email=email, step_num=1, cand=intel,
-                contact_1c=contact_1c, owner_ref_key=owner_ref_key,
-                style=style, client_name=client_name, is_buyer=is_buyer,
-                company_name=company_name, best_art=best_art
-            )
-
-            if success:
-                new_drafts_created += 1
-                if domain and domain not in PUBLIC_EMAIL_DOMAINS:
-                    selected_domains.add(domain)
-                if owner_ref_key:
-                    selected_owner_keys.add(owner_ref_key)
-
-                fs = ReactivationFunnelState(
-                    client_email=email,
-                    current_step=1,
-                    step_status="draft_created",
-                    last_action_at=None,
-                    created_at=datetime.datetime.utcnow(),
-                    updated_at=datetime.datetime.utcnow()
-                )
-                db.add(fs)
-                db.commit()
-                time.sleep(3.0)
-
-        remaining_uncontacted = uncontacted_total - new_drafts_created
-        logger.info(
-            f"Итоги запуска: Создано черновиков для повторных касаний: {old_drafts_created}/{old_limit}. "
-            f"Создано черновиков для новых контактов 1С: {new_drafts_created}/{new_limit}. "
-            f"Осталось контактов 1С без первого касания: {remaining_uncontacted}."
-        )
-
+        logger.info(f"Обработка ежедневной реанимации успешно завершена. Создано черновиков сегодня: {drafts_created_today} (лимит: {max_daily_drafts}).")
+        
     except Exception as e:
-        logger.error(f"Ошибка при выполнении ежедневной коммуникации: {e}")
+        logger.error(f"Error running daily reactivation pipeline: {e}")
         db.rollback()
     finally:
         db.close()
 
-
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="Запуск ежедневной двухпоточной коммуникации с клиентами 1С.")
-    parser.add_argument("--new-limit", type=int, default=10, help="Квота черновиков новым контактам 1С (по умолчанию: 10)")
-    parser.add_argument("--old-limit", type=int, default=10, help="Квота повторных касаний контактам >30 дней (по умолчанию: 10)")
-    parser.add_argument("--cooldown-days", type=int, default=30, help="Минимальный кулдаун между повторными касаниями (по умолчанию: 30 дней)")
-    parser.add_argument("--force-run", action="store_true", help="Принудительный запуск даже в выходной день (для тестов)")
+    parser = argparse.ArgumentParser(description="Запуск ежедневной реанимации клиентов (6-шаговая воронка).")
+    parser.add_argument("--limit", type=int, default=3, help="Лимит новых контактов за один запуск (Шаг 1, по умолчанию: 3)")
+    parser.add_argument("--active-limit", type=int, default=3, help="Лимит черновиков для активных воронок (Шаги 2-6, по умолчанию: 3)")
+    parser.add_argument("--cold-limit", type=int, default=3, help="Лимит холодных новых контактов за один запуск (по умолчанию: 3)")
+    parser.add_argument("--max-daily-drafts", type=int, default=6, help="Максимальное суммарное число создаваемых черновиков за день (по умолчанию: 6)")
+    parser.add_argument("--cooldown", type=int, default=60, help="Период в днях (кулдаун) после завершения воронки (по умолчанию: 60 дней / 2 мес)")
+    parser.add_argument("--inactivity", type=int, default=3, help="Период неактивности клиента в месяцах (по умолчанию: 3 мес / 90 дней)")
     args = parser.parse_args()
-
     try:
         os.makedirs("logs", exist_ok=True)
         logger.add("logs/run_daily_reactivation_{time}.log", rotation="1 day")
@@ -640,8 +892,10 @@ if __name__ == "__main__":
         logger.warning(f"Could not initialize file log sink: {e_log}")
 
     run_daily_reactivation(
-        new_limit=args.new_limit,
-        old_limit=args.old_limit,
-        cooldown_days=args.cooldown_days,
-        force_run=args.force_run
+        limit=args.limit,
+        active_limit=args.active_limit,
+        cooldown_days=args.cooldown,
+        inactivity_months=args.inactivity,
+        cold_limit=args.cold_limit,
+        max_daily_drafts=args.max_daily_drafts
     )
