@@ -116,6 +116,7 @@
 | **Расширенный** | `create_candidates_excel.py` | `D:/Soft/Codex Backup/migration_snapshot_2026-09-29/Codex_Personal/projects/HR/create_candidates_excel.py` | Sheet 1: Candidates list | 1 |
 | **Расширенный** | `scratch_check_specific.py` | `projects/HR/scratch_check_specific.py` | Автоматизация рабочего процесса. | 0 |
 | **Расширенный** | `scratch_filter_notes.py` | `projects/HR/scratch_filter_notes.py` | Автоматизация рабочего процесса. | 1 |
+| **Боевой / Аудит SLA** | `audit_group14_compliance.py` | `projects/HR/scripts/audit_group14_compliance.py` | Аппаратный аудит задач снабжения КНР (Группа 14) на соблюдение регламентов SLA: проверка двуязычных названий RU/CN, наличия дедлайнов и вложений ТЗ (`--limit 50`, сохранение в MD). | 0 |
 
 ---
 
