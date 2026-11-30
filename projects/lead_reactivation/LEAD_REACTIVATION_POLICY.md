@@ -16,6 +16,8 @@
 | **3. Стандарты текстов и писем** | B2B-тональность, персональные триггеры, запрет спама |
 | **4. Контроль расхода токенов** | DWH marketing_db, task_type lead_reactivation, лимиты |
 | **5. Корпоративная RAG-база** | База знаний kb_leads_v1, векторный поиск pgvector |
+| **6. Интеграция переписки 1С** | Проверка Document_Событие, запрет ложного статуса cold_lead, цитаты blockquote |
+| **7. Реестр рецидивов** | Anti-Recidivism Log: инцидент с ложным cold_lead и слепотой к переписке 1С |
 
 ---
 
@@ -194,4 +196,31 @@ flowchart TD
    * Канонические пруф-поинты: [15_proof_points_from_calls.md](file:///C:/Codex/projects/n8n_email_ai/kb_leads_v1/15_proof_points_from_calls.md)
    * Дословные обороты Спикера 2: [15_call_phrase_candidates_speaker2.md](file:///C:/Codex/projects/n8n_email_ai/kb_leads_v1/15_call_phrase_candidates_speaker2.md)
 6. **Правила тональности и фильтрации:** [60_tone_rules.md](file:///C:/Codex/projects/n8n_email_ai/kb_leads_v1/60_tone_rules.md) и [90_pre_send_checklist.md](file:///C:/Codex/projects/n8n_email_ai/kb_leads_v1/90_pre_send_checklist.md)
+
+---
+
+## 6. Интеграция переписки 1С:УНФ и цитирование в черновиках
+
+### Правило 1: Инвариант проверки Document_Событие перед cold_lead
+* Категорически запрещено присваивать контакту статус «холодного лида» (`cold_lead`) исключительно на основании отсутствия писем во внешнем ящике IMAP Hostland.
+* Менеджеры компании ведут и сохраняют переписку непосредственно в 1С:УНФ в типовом документе `Document_Событие` (`ТипСобытия == 'ЭлектронноеПисьмо'`).
+* Перед генерацией письма конвейер обязан опросить OData 1С:УНФ (`/Document_Событие?$filter=substringof('{email}', СписокУчастников) eq true`) через `OnecEventsService`. При наличии событий они синхронизируются в `email_messages` и `email_match_results`, а досье клиента `clients_intel` обогащается реальными данными (ЛПР, номенклатура, история торга, возражения).
+
+### Правило 2: Обязательное цитирование и склейка тредов (Thread Quote & In-Reply-To Invariant)
+* Каждое реактивационное письмо клиенту, с которым ранее велась переписка, **ОБЯЗАНО СОДЕРЖАТЬ СНИЗУ БЛОК ЦИТАТЫ ПРЕДЫДУЩЕГО ДИАЛОГА**:
+  ```html
+  <blockquote type="cite" style="border-left: 2px solid #3b82f6; margin-left: 5px; padding-left: 10px; color: #475569; font-style: normal;">
+  {Дата}, {Отправитель} &lt;{email}&gt; написал(а):<br>
+  &gt; {Текст предыдущего запроса / ответа}
+  </blockquote>
+  ```
+* Заголовки письма обязаны содержать `In-Reply-To: <orig_message_id>` и `References: <orig_message_id>`, что обеспечивает автоматическое объединение цепочки в почтовых клиентах получателей.
+
+---
+
+## 7. Реестр повторяющихся системных ошибок и предотвращенных рецидивов (Anti-Recidivism Log)
+
+| Инцидент / Дата | Симптом сбоя | Первопричина | Архитектурное решение в коде |
+|---|---|---|---|
+| **Инцидент 27.11.2026 (Лид «Арзамасский Хлеб»)** | Робот сгенерировал шаблонный холодный черновик клиенту, с которым в 1С шла активная переписка по коллектору Kubler и энкодерам ВЕС 260 360 с отказом «оч дорого». | Конвейер реанимации (`run_daily_reactivation.py` и `ingest_1c_cold_leads.py`) опрашивал только IMAP Hostland, пропуская внутренние документы `Document_Событие` 1С:УНФ. В DWH создавалась пустая заглушка `cold_lead`. | 1. Разработан модуль `OnecEventsService` (`app/services/onec_events_service.py`), выгружающий события 1С в DWH.<br>2. Реализован алгоритм `extract_best_historical_quote()`, подставляющий цитату `<blockquote>` и `In-Reply-To`.<br>3. Создан канонический скрипт `rewrite_drafts_with_1c_history.py` с ретраями и защитой от обрыва IMAP-сессии. |
 

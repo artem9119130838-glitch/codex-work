@@ -542,6 +542,7 @@
 | **Базовый** | `update_website_knowledge_index.py` | `projects/lead_reactivation/scripts/update_website_knowledge_index.py` | !/usr/bin/env python3 | 0 |
 | **Базовый** | `vps_current_llm_service.py` | `projects/lead_reactivation/scripts/archive/vps_current_llm_service.py` | Set global default socket timeout to prevent indefinite network hanging | 0 |
 | **Базовый** | `vps_current_run_daily_reactivation.py` | `projects/lead_reactivation/scripts/archive/vps_current_run_daily_reactivation.py` | Setup path | 0 |
+| **Боевой / Реанимация** | `rewrite_drafts_with_1c_history.py` | `projects/lead_reactivation/scripts/rewrite_drafts_with_1c_history.py` | Пакетная регенерация черновиков в Roundcube IMAP с обогащением перепиской из 1С:УНФ (Document_Событие), цитированием `<blockquote>`, склейкой цепочек (`In-Reply-To`) и PDF-вложениями. | 0 |
 | **Расширенный** | `bitrix_golden_phrases.py` | `D:/Soft/Codex Backup/migration_snapshot_2026-09-29/Codex_Shared/projects/n8n_email_ai_funnel_version/scripts/bitrix_golden_phrases.py` | Setup path | 8 |
 | **Расширенный** | `sync_b24_env.py` | `projects/lead_reactivation/archive/scratch_audit/sync_b24_env.py` | Автоматизация рабочего процесса. | 0 |
 | **Диагностический** | `2026-10-04_test_pilot_reactivation_v1_before_quote_and_company_fix.py` | `projects/lead_reactivation/scripts/archive/2026-10-04_test_pilot_reactivation_v1_before_quote_and_company_fix.py` | Setup path | 0 |
