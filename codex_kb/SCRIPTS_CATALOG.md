@@ -874,6 +874,7 @@
 
 | Уровень / Роль | Скрипт | Расположение | Описание и модификации | Дублей в архивах |
 | :--- | :--- | :--- | :--- | :--- |
+| **Боевой** | `watchdog_1c.sh` | `projects/server_ops/scripts/watchdog_1c.sh` | Сторож 1С и Swap на VPS (`/Storage/watchdog_1c.sh`, cron `*/5`): проверка `/sbin/swapon`, контроль RSS `rphost` (>3.2 ГБ) и `available RAM` (<500 МБ), авторестарт `srv1cv8` и алерт в n8n/Б24. | 0 |
 | **Базовый** | `2026-10-12_manage_metabase_dashboards_v2_4_before_advance_cards.py` | `projects/metabase_analytics/scripts/archive/2026-10-12_manage_metabase_dashboards_v2_4_before_advance_cards.py` | !/usr/bin/env python3 | 0 |
 | **Базовый** | `21ff2b48fe8d_add_ai_processed_to_email_match_results.py` | `D:/Soft/Codex Backup/migration_snapshot_2026-09-29/Codex_Shared/projects/n8n_email_ai_funnel_version/alembic/versions/21ff2b48fe8d_add_ai_processed_to_email_match_results.py` | add_ai_processed_to_email_match_results | 8 |
 | **Базовый** | `FULL_moz_internal_linking_report.py` | `D:/Soft/Codex Backup/migration_snapshot_2026-09-29/Codex_Personal/projects/GoW Project/FULL_moz_internal_linking_report.py` | Автоматизация рабочего процесса. | 1 |
