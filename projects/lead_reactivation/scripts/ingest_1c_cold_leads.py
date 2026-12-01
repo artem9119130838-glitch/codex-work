@@ -23,6 +23,10 @@ import subprocess
 from typing import List, Dict, Any, Set, Tuple
 import requests
 
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from app.services.email_composer import resolve_client_name, clean_company_name
+from app.services.onec_events_service import NON_TARGET_B2C_PHRASES
+
 # 1. Загрузка переменных окружения
 def load_env():
     possible_paths = [
@@ -297,23 +301,46 @@ def main():
                     continue
                 batch_domains_seen.add(dom)
 
+            # 7. Фильтр нецелевых/B2C лидов по полям 1С
+            comment_str = str(lead.get("Комментарий") or "").strip()
+            main_info_str = str(lead.get("ОсновныеСведения") or "").strip()
+            close_notes_str = str(lead.get("ЗаметкиЗавершенияРаботы") or "").strip()
+            lead_blob = f"{lead_name} {comment_str} {main_info_str} {close_notes_str}".lower()
+            if any(marker in lead_blob for marker in NON_TARGET_B2C_PHRASES):
+                stats.setdefault("skipped_non_target", 0)
+                stats["skipped_non_target"] += 1
+                continue
+
             batch_emails_seen.add(primary_email)
 
-            # Кандидат утвержден!
-            contact_name = lead.get("КонтактноеЛицо") or "Контактное лицо"
-            if isinstance(contact_name, dict):
-                contact_name = contact_name.get("Description", "Контактное лицо")
-            
+            # Извлечение реального имени компании и ЛПР (без заглушки 'Контактное лицо')
+            raw_comp = str(lead.get("НаименованиеКомпании") or "").strip() or lead_name
+            resolved_company = clean_company_name(raw_comp) or raw_comp
+            resolved_person = resolve_client_name("", None, main_info_str, email=primary_email, company_name=lead_name)
+
+            # Проверка наличия переписки в Document_Событие (без 'eq true' и без percent-encoding params!)
+            has_1c_events = False
+            try:
+                ev_url = f"{odata_url}/Document_Событие?$filter=substringof('{primary_email}', СписокУчастников)&$select=Ref_Key&$top=1&$format=json"
+                ev_r = requests.get(ev_url, auth=auth, timeout=8)
+                if ev_r.status_code == 200 and ev_r.json().get("value"):
+                    has_1c_events = True
+            except Exception:
+                pass
+
             created_str = lead_date.strftime("%Y-%m-%d") if lead_date else "Не указана"
 
             candidate = {
                 "ref_key": lead.get("Ref_Key"),
-                "company_name": lead_name,
-                "contact_name": str(contact_name),
+                "company_name": resolved_company,
+                "contact_name": resolved_person,
                 "email": primary_email,
                 "phone": phones[0] if phones else "",
                 "created_at_str": created_str,
                 "inn": lead.get("ИНН", ""),
+                "comment": comment_str,
+                "main_info": main_info_str,
+                "has_1c_events": has_1c_events,
                 "raw_lead": lead
             }
             selected_candidates.append(candidate)
@@ -372,17 +399,26 @@ def main():
         inn_esc = (c["inn"] or "").replace("'", "''")
         raw_json_esc = json.dumps(c["raw_lead"], ensure_ascii=False).replace("'", "''")
         
+        lead_context = " | ".join(x for x in [c.get("comment", ""), c.get("main_info", "")[:250]] if x)
+        target_client_type = "производственное предприятие" if c.get("has_1c_events") else "cold_lead"
+        history_note = (
+            f"Лид из 1С:УНФ с историей Document_Событие. {lead_context}".strip()
+            if c.get("has_1c_events")
+            else (f"Холодный лид из 1С:УНФ (старше 90 дней). Запрос из карточки 1С: {lead_context}" if lead_context else "Холодный лид из 1С:УНФ (старше 90 дней).")
+        )
         ai_summary_dict = {
             "contact_summary": {
-                "history_and_notes": "Холодный лид из 1С:УНФ (старше 90 дней).",
+                "extracted_person_name": c.get("contact_name", ""),
+                "history_and_notes": history_note,
+                "interaction_history": lead_context,
                 "timeline": [],
                 "skus_and_amounts": [],
                 "last_managers": [],
-                "client_type": "cold_lead",
-                "next_action_recommendation": "Первое холодное письмо-реанимация"
+                "client_type": target_client_type,
+                "next_action_recommendation": "Реанимация с учетом запроса из 1С" if (c.get("has_1c_events") or lead_context) else "Первое холодное письмо-реанимация"
             },
             "company_summary": {
-                "history_and_notes": "Нет истории переписки по компании."
+                "history_and_notes": lead_context or "Нет истории переписки по компании."
             }
         }
         ai_summary_esc = json.dumps(ai_summary_dict, ensure_ascii=False).replace("'", "''")
@@ -413,6 +449,7 @@ def main():
             ARRAY['{email_esc}'], {f"ARRAY['{phone_esc}']" if phone_esc else "ARRAY[]::text[]"},
             '{raw_json_esc}'::jsonb, NOW(), true, false
         ) ON CONFLICT (contact_entity, contact_ref_key) DO UPDATE SET
+            contact_name = CASE WHEN EXCLUDED.contact_name != '' THEN EXCLUDED.contact_name ELSE onec_contacts.contact_name END,
             emails = EXCLUDED.emails,
             fetched_at = NOW();
         """
@@ -425,10 +462,10 @@ def main():
             skus_and_amounts, emails_list, timeline, emails_count, updated_at
         ) VALUES (
             '{email_esc}', '{comp_name_esc}', {f"'{inn_esc}'" if inn_esc else "NULL"},
-            'cold_lead', '{ai_summary_esc}',
+            '{target_client_type}', '{ai_summary_esc}',
             '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, 0, NOW()
         ) ON CONFLICT (email) DO UPDATE SET
-            client_type = 'cold_lead',
+            client_type = EXCLUDED.client_type,
             ai_summary = EXCLUDED.ai_summary,
             updated_at = NOW();
         """

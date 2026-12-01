@@ -46,8 +46,34 @@ SURNAME_ENDINGS = ('ов', 'ев', 'ин', 'их', 'ых', 'ова', 'ева', '
 STOP_WORDS_GENERIC = {
     "наш", "ваш", "мой", "свой", "пока", "все", "всё", "это", "тут", "там", "как", "что",
     "где", "когда", "уважаемый", "уважаемая", "дорогие", "дорогой", "коллега", "коллеги",
-    "партнеры", "друзья", "сауле", "анна", "директор", "менеджер",
+    "партнеры", "друзья", "сауле", "анна", "азат", "директор", "менеджер",
     "руководитель", "отдел", "общий", "команда", "компания", "клиент"
+}
+
+OUR_STAFF_SIGNATURE_MARKERS = (
+    "longwang", "лун-ван", "ци линь", "sales@longwang.ru", "509-1245",
+    "петров артем", "артем петров", "артем прохоров"
+)
+
+EMAIL_LOCALPART_NAME_MAP = {
+    "anastasia": "Анастасия", "oxyanastasia": "Анастасия",
+    "dmitrii": "Дмитрий", "dmitriy": "Дмитрий", "dmitry": "Дмитрий",
+    "sergey": "Сергей", "sergei": "Сергей",
+    "aleksandr": "Александр", "alexander": "Александр", "alexandr": "Александр",
+    "tatyana": "Татьяна", "tatiana": "Татьяна",
+    "ekaterina": "Екатерина", "elena": "Елена", "olga": "Ольга",
+    "natalya": "Наталья", "natalia": "Наталья", "irina": "Ирина",
+    "svetlana": "Светлана", "marina": "Марина", "maria": "Мария",
+    "yulia": "Юлия", "julia": "Юлия", "anna": "Анна",
+    "andrey": "Андрей", "andrei": "Андрей", "alexei": "Алексей", "alexey": "Алексей",
+    "vladimir": "Владимир", "evgeniy": "Евгений", "evgeny": "Евгений",
+    "mikhail": "Михаил", "maxim": "Максим", "maksim": "Максим",
+    "nikolay": "Николай", "nikolai": "Николай", "pavel": "Павел",
+    "roman": "Роман", "denis": "Денис", "igor": "Игорь", "oleg": "Олег",
+    "ivan": "Иван", "anton": "Антон", "artur": "Артур", "kirill": "Кирилл",
+    "konstantin": "Константин", "vitaliy": "Виталий", "vitaly": "Виталий",
+    "victor": "Виктор", "viktor": "Виктор", "yuri": "Юрий", "yuriy": "Юрий",
+    "david": "Давид"
 }
 
 PUBLIC_EMAIL_DOMAINS = {
@@ -67,6 +93,14 @@ AUTOREPLY_MARKERS = [
     "в отпуске", "absence notice", "auto-reply", "autoreply", "автоматическое сообщение"
 ]
 
+_HOMOGLYPH_TRANS = str.maketrans("ABCEHKMOPTXacekopx", "АВСЕНКМОРТХасекорх")
+
+def _normalize_cyrillic_homoglyphs(word: str) -> str:
+    """Normalizes accidental Latin lookalike characters inside Cyrillic words (e.g. 'Cергей' -> 'Сергей')."""
+    if any('а' <= ch.lower() <= 'я' or ch.lower() == 'ё' for ch in word):
+        return word.translate(_HOMOGLYPH_TRANS)
+    return word
+
 def extract_first_name(full_name: str) -> str:
     if not full_name:
         return ""
@@ -74,7 +108,7 @@ def extract_first_name(full_name: str) -> str:
     parts = re.split(r'[\s,\.-]+', full_name.strip())
     cleaned_tokens = []
     for p in parts:
-        p_clean = p.strip()
+        p_clean = _normalize_cyrillic_homoglyphs(p.strip())
         if not p_clean or not p_clean.isalpha() or len(p_clean) <= 1:
             continue
         p_lower = p_clean.lower()
@@ -88,8 +122,11 @@ def extract_first_name(full_name: str) -> str:
         return ""
 
     for token in cleaned_tokens:
-        if token.lower() in COMMON_FIRST_NAMES:
+        t_low = token.lower()
+        if t_low in COMMON_FIRST_NAMES:
             return token.capitalize()
+        if t_low in EMAIL_LOCALPART_NAME_MAP:
+            return EMAIL_LOCALPART_NAME_MAP[t_low]
 
     if len(cleaned_tokens) == 2:
         t0_lower = cleaned_tokens[0].lower()
@@ -106,42 +143,66 @@ def extract_first_name(full_name: str) -> str:
 
     return ""
 
-def resolve_client_name(contact_1c_name: str, contact_summary: dict = None, contact_emails_text: str = "", email: str = "") -> str:
-    if email:
-        local_part = email.split('@')[0].lower()
-        if 'anastasia' in local_part or 'oxyanastasia' in local_part:
-            return 'Анастасия'
-        if 'dmitrii' in local_part or 'dmitriy' in local_part:
-            return 'Дмитрий'
-        if 'sergey' in local_part or 'sergei' in local_part:
-            return 'Сергей'
+def _strip_our_blocks(emails_text: str) -> tuple[str, str]:
+    """Splits formatted email history into (incoming_client_text, outgoing_our_text)."""
+    if not emails_text:
+        return "", ""
+    blocks = re.split(r'\n---\n?', emails_text)
+    incoming_parts, outgoing_parts = [], []
+    for blk in blocks:
+        blk_low = blk.lower()
+        is_our_dir = "направление: исходящие" in blk_low or "is_sent: true" in blk_low
+        if is_our_dir or any(m in blk_low for m in OUR_STAFF_SIGNATURE_MARKERS):
+            outgoing_parts.append(blk)
+        else:
+            incoming_parts.append(blk)
+    return "\n".join(incoming_parts), "\n".join(outgoing_parts)
 
-    if contact_1c_name and contact_1c_name.strip() not in ["Общий контакт компании", ""]:
+def resolve_client_name(contact_1c_name: str, contact_summary: dict = None, contact_emails_text: str = "", email: str = "", company_name: str = "") -> str:
+    # 1. Explicit 1C contact name (excluding placeholders)
+    if contact_1c_name and contact_1c_name.strip() not in ["Общий контакт компании", "Контактное лицо", ""]:
         fn = extract_first_name(contact_1c_name)
-        if fn and fn.lower() not in ["коллега", "общий", "отдел"]:
+        if fn and fn.lower() not in STOP_WORDS_GENERIC:
             return fn
 
-    if contact_emails_text and email:
-        escaped_email = re.escape(email)
-        header_matches = re.findall(r'["\']([А-Яа-яA-Za-z\s]+)["\']\s*<[^>]*' + escaped_email, contact_emails_text, re.IGNORECASE)
-        for h in header_matches:
-            fn = extract_first_name(h.strip())
-            if fn and fn.lower() not in STOP_WORDS_GENERIC:
-                return fn
+    # 2. Email local-part token match (e.g. tatyana.ponomareva@, aleksandr.shtefan@)
+    if email and "@" in email:
+        local_part = email.split('@')[0].lower()
+        tokens = [t for t in re.split(r'[._\-\d]+', local_part) if t]
+        for tok in tokens:
+            if tok in EMAIL_LOCALPART_NAME_MAP:
+                return EMAIL_LOCALPART_NAME_MAP[tok]
 
-        g_matches1 = re.findall(r'(?:здравствуйте|добрый день|доброе утро|добрый вечер)[,\s]+([А-ЯЁ][а-яё]+)', contact_emails_text)
-        g_matches2 = re.findall(r'([А-ЯЁ][а-яё]+)[,\s]+(?:здравствуйте|добрый день|доброе утро|добрый вечер)', contact_emails_text)
-        for g in g_matches1 + g_matches2:
-            cand = g.strip().capitalize()
-            if cand.lower() not in STOP_WORDS_GENERIC and len(cand) >= 3:
-                return cand
+    # 3. Incoming vs outgoing correspondence scan (strictly separated so manager signature is never mistaken for client)
+    if contact_emails_text:
+        inc_text, out_text = _strip_our_blocks(contact_emails_text)
+        if email:
+            escaped_email = re.escape(email)
+            header_matches = re.findall(r'["\']?([А-ЯЁA-Z][а-яёa-z]+(?:\s+[А-ЯЁA-Z][а-яёa-z]+){0,2})["\']?\s*<[^>]*' + escaped_email, contact_emails_text, re.IGNORECASE)
+            for h in header_matches:
+                fn = extract_first_name(h.strip())
+                if fn and fn.lower() not in STOP_WORDS_GENERIC:
+                    return fn
 
-        sig_matches = re.findall(r'(?:с уважением|с наилучшими пожеланиями|искренне ваш)[,\s]+([А-ЯЁ][а-яё]+)', contact_emails_text)
-        for s in sig_matches:
-            cand = s.strip().capitalize()
-            if cand.lower() not in STOP_WORDS_GENERIC and len(cand) >= 3:
-                return cand
+        # Greetings in our outgoing letters ("Здравствуйте, Юрий Анатольевич", "Добрый день, Денис")
+        # Strictly require out_text so client greetings to us ("Добрый день, Артем") are never mistaken for client's name!
+        if out_text:
+            g_matches1 = re.findall(r'(?:[Зз]дравствуйте|[Дд]обрый\s+день|[Дд]оброе\s+утро|[Дд]обрый\s+вечер|[Пп]риветству(?:ю|ем))[,\s]+([А-ЯЁ][а-яё]+)', out_text)
+            g_matches2 = re.findall(r'([А-ЯЁ][а-яё]+)[,\s]+(?:здравствуйте|добрый\s+день|доброе\s+утро|добрый\s+вечер)', out_text, re.IGNORECASE)
+            for g in g_matches1 + g_matches2:
+                cand = g.strip().capitalize()
+                if cand.lower() in COMMON_FIRST_NAMES and cand.lower() not in STOP_WORDS_GENERIC:
+                    return cand
 
+        # Signatures ONLY from incoming client messages
+        if inc_text:
+            sig_matches = re.findall(r'(?:с уважением|с наилучшими пожеланиями|искренне ваш)[,\s]+([А-ЯЁ][а-яё]+)', inc_text, re.IGNORECASE)
+            for s in sig_matches:
+                cand = s.strip().capitalize()
+                if cand.lower() in COMMON_FIRST_NAMES and cand.lower() not in STOP_WORDS_GENERIC:
+                    return cand
+
+    # 4. LLM-extracted name from summary
     if contact_summary and isinstance(contact_summary, dict):
         extracted = contact_summary.get("extracted_person_name")
         if extracted and isinstance(extracted, str):
@@ -149,18 +210,43 @@ def resolve_client_name(contact_1c_name: str, contact_summary: dict = None, cont
             if fn and fn.lower() not in STOP_WORDS_GENERIC:
                 return fn
 
+    # 5. Leading person name inside 1C Lead Description/Company name (e.g. "Александр Нечаев ИП", "Александр VCSP")
+    if company_name:
+        first_word = re.split(r'[\s,\.«"]+', company_name.strip())[0]
+        if first_word and first_word.lower() in COMMON_FIRST_NAMES and first_word.lower() not in STOP_WORDS_GENERIC:
+            return first_word.capitalize()
+
     return ""
 
 def clean_company_name(raw_name: str) -> str:
     if not raw_name:
         return ""
     name = str(raw_name).strip()
-    if any(p in name.lower() for p in ["неизвестная", "частное лицо", "не указано", "без названия", "физическое лицо"]):
+    if any(p in name.lower() for p in ["неизвестная", "частное лицо", "не указано", "без названия", "физическое лицо", "с уважением"]):
         return ""
 
-    # 1. Отсекаем ФИО физлица, если оно приписано перед названием юрлица в 1С
-    # Пример: 'Замана Николай Владимирович АО "Фармасинтез-Норд"' -> 'АО "Фармасинтез-Норд"'
-    name = re.sub(r'^[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ][а-яё]+)?\s+(?=(?:ООО|АО|ПАО|ЗАО|ИП|НПО|ПКФ|OOO)\b)', '', name, flags=re.IGNORECASE).strip()
+    # Strip manager attribution notes in 1C names (e.g. "Forsalliance от Артема Прохорова")
+    name = re.sub(r'\s+от\s+[А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ][а-яё]+){0,2}\s*$', '', name, flags=re.IGNORECASE).strip()
+
+    # Separate glued Cyrillic/Latin boundaries before cleaning
+    name = re.sub(r'([a-zа-яё])([A-ZА-ЯЁ])', r'\1 \2', name)
+
+    # 1. Strip leading person FIO when followed by a quoted company or legal form anywhere
+    if re.search(r'(?:ООО|АО|ПАО|ЗАО|НПО|ПКФ|OOO|«[^»]+»)', name, re.IGNORECASE):
+        tokens = name.split()
+        # If starts with a known first name followed by a surname right before a quoted/legal company, drop both
+        if len(tokens) >= 3 and tokens[0].strip('.,«»"\'').lower() in COMMON_FIRST_NAMES:
+            t1 = tokens[1].strip('.,«»"\'')
+            if not t1.startswith(('«', '"')) and t1.upper() not in {"ООО", "АО", "ЗАО", "ПАО", "НПО", "ПКФ", "OOO"}:
+                if any(x in " ".join(tokens[2:]) for x in ["«", '"', "ООО", "АО", "ЗАО", "ПАО"]):
+                    tokens = tokens[2:]
+        while len(tokens) >= 2:
+            t0 = tokens[0].strip('.,«»"\'').lower()
+            if t0 in COMMON_FIRST_NAMES or (t0.endswith(SURNAME_ENDINGS) and t0 not in {"ооо", "ао", "зао", "пао"}):
+                tokens.pop(0)
+            else:
+                break
+        name = " ".join(tokens).strip()
 
     name = re.sub(r'["«»“”]', '', name).strip()
     legal_forms = ["ООО", "АО", "ПАО", "ЗАО", "ИП", "НПО", "ПКФ", "OOO"]
@@ -185,8 +271,8 @@ def clean_company_name(raw_name: str) -> str:
     if not clean_core or len(clean_core) < 2:
         return ""
 
-    known_acronyms = {"нтзмк", "эпк", "пзм", "рвб", "слк", "тмх", "лпз", "бсм", "аэм", "гк"}
-    if clean_core.isupper() and len(clean_core) > 3 and clean_core.lower() not in known_acronyms:
+    known_acronyms = {"нтзмк", "эпк", "пзм", "рвб", "слк", "тмх", "лпз", "бсм", "аэм", "гк", "чтпз", "всмпо", "ммк", "нлмк", "омк", "тмк", "кэмз", "ржд", "vcsp"}
+    if clean_core.isupper() and len(clean_core) > 4 and clean_core.lower() not in known_acronyms:
         clean_core = clean_core.title()
     elif clean_core.lower() in known_acronyms:
         clean_core = clean_core.upper()
@@ -197,7 +283,7 @@ def clean_company_name(raw_name: str) -> str:
         return f"{found_form} «{clean_core}»"
     return clean_core
 
-def format_b2b_subject(clean_subj: str, llm_subj: str, company_name: str, client_name: str, skus_text: str = "") -> str:
+def format_b2b_subject(clean_subj: str, llm_subj: str, company_name: str, client_name: str, skus_text: str = "", is_cold: bool = False) -> str:
     cleaned_company = clean_company_name(company_name)
     target_suffix = cleaned_company if cleaned_company else client_name
 
@@ -209,28 +295,22 @@ def format_b2b_subject(clean_subj: str, llm_subj: str, company_name: str, client
         "delivery status", "автоматический ответ", "out of office", "автоответ"
     ]
 
+    def _clean_subj_str(raw: str) -> str:
+        s = re.sub(r'^(?:(?:Re|Fwd|Fw|Исх|Ответ|\[Spam\]|Автоматический ответ|Auto-reply|Out of office)(?:\[\d+\])?:\s*)+', '', raw, flags=re.IGNORECASE).strip()
+        s = re.sub(r'\b(?:Re|RE|Fwd)(?:\[\d+\])?:\s*', '', s, flags=re.IGNORECASE).strip()
+        s = re.sub(r'([а-яёa-z])([A-ZА-ЯЁ])', r'\1 \2', s)
+        s = re.sub(r'(?i)\bсвязьпо\b', 'связь по', s)
+        return s
+
     selected_subj = ""
     if clean_subj:
-        # 1. Снимаем все префиксы Re:, Fwd:, Автоматический ответ и т.д.
-        s_clean = re.sub(r'^(?:(?:Re|Fwd|Fw|Исх|Ответ|\[Spam\]|Автоматический ответ|Auto-reply|Out of office):\s*)+', '', clean_subj, flags=re.IGNORECASE).strip()
-        # 2. Вырезаем внутренние повторы Re: / RE:
-        s_clean = re.sub(r'\b(?:Re|RE|Fwd):\s*', '', s_clean, flags=re.IGNORECASE).strip()
-        # 3. Разделяем склеенные буквы (моторныйSACE -> моторный SACE, связьпо -> связь по)
-        s_clean = re.sub(r'([а-яё])([A-Z])', r'\1 \2', s_clean)
-        s_clean = re.sub(r'([a-z])([А-ЯЁ])', r'\1 \2', s_clean)
-        s_clean = re.sub(r'(?i)\bсвязьпо\b', 'связь по', s_clean)
-
-        is_boring = any(m in s_clean.lower() for m in boring_markers) or len(s_clean) < 4
-        if not is_boring:
+        s_clean = _clean_subj_str(clean_subj)
+        if not any(m in s_clean.lower() for m in boring_markers) and len(s_clean) >= 4:
             selected_subj = s_clean
 
     if not selected_subj and llm_subj:
-        l_clean = re.sub(r'^(?:(?:Re|Fwd|Fw|Исх|Ответ|\[Spam\]|Автоматический ответ|Auto-reply|Out of office):\s*)+', '', llm_subj, flags=re.IGNORECASE).strip()
-        l_clean = re.sub(r'\b(?:Re|RE|Fwd):\s*', '', l_clean, flags=re.IGNORECASE).strip()
-        l_clean = re.sub(r'([а-яё])([A-Z])', r'\1 \2', l_clean)
-        l_clean = re.sub(r'([a-z])([А-ЯЁ])', r'\1 \2', l_clean)
-        is_llm_boring = any(m in l_clean.lower() for m in boring_markers)
-        if not is_llm_boring:
+        l_clean = _clean_subj_str(llm_subj)
+        if not any(m in l_clean.lower() for m in boring_markers) and len(l_clean) >= 4:
             selected_subj = l_clean
 
     if not selected_subj:
@@ -238,24 +318,30 @@ def format_b2b_subject(clean_subj: str, llm_subj: str, company_name: str, client
             first_sku = skus_text.split('\n')[0].split(',')[0].strip()[:40]
             selected_subj = f"Спецификация {first_sku}"
         else:
-            selected_subj = "Спецификация по оборудованию и комплектующим"
+            selected_subj = "Поставки оборудования и комплектующих" if is_cold else "Спецификация по оборудованию и комплектующим"
 
-    selected_subj = re.sub(r'[,.\s]+(?:ООО|АО|ПАО|ЗАО|ИП|НПО|ПКФ)\s*$', '', selected_subj, flags=re.IGNORECASE)
+    # Strip dangling prepositions or orphaned legal suffixes at the end
+    selected_subj = re.sub(r'[,.\s]+(?:для|по|от)\s+(?:ООО|АО|ПАО|ЗАО|ИП|НПО|ПКФ)?\s*$', '', selected_subj, flags=re.IGNORECASE)
     selected_subj = re.sub(r'\s+', ' ', selected_subj).strip()
 
-    # 4. Предотвращаем задвоение "для Компании для Компании"
+    # Prevent duplicate "для Компании"
     company_core = re.sub(r'^(?:ООО|АО|ПАО|ЗАО|ИП|НПО|ПКФ)\s*', '', cleaned_company, flags=re.IGNORECASE).strip(' «»"\'')
-    has_dlya = bool(re.search(r'\bдля\s+', selected_subj, flags=re.IGNORECASE))
+    has_dlya = bool(re.search(r'\bдля\s+\S+', selected_subj, flags=re.IGNORECASE))
     company_already_in_subj = (company_core.lower() in selected_subj.lower()) if (company_core and len(company_core) >= 3) else False
 
     if target_suffix and not has_dlya and not company_already_in_subj:
-        final_subj = f"Re: {selected_subj} для {target_suffix}"
+        body_subj = f"{selected_subj} для {target_suffix}"
     else:
-        final_subj = f"Re: {selected_subj}"
+        body_subj = selected_subj
 
+    body_subj = re.sub(r'\s+(?:для|по|от)\s*$', '', body_subj, flags=re.IGNORECASE).strip()
+
+    if is_cold:
+        return re.sub(r'^(?:Re:\s*)+', '', body_subj, flags=re.IGNORECASE).strip()
+
+    final_subj = f"Re: {body_subj}"
     final_subj = re.sub(r'^(?:Re:\s*)+', 'Re: ', final_subj, flags=re.IGNORECASE)
-    final_subj = re.sub(r'\s+', ' ', final_subj).strip()
-    return final_subj
+    return re.sub(r'\s+', ' ', final_subj).strip()
 
 def get_emails_text_for_contact(db: Session, contact_ref_key: str, email: str) -> str:
     messages = db.query(EmailMessage).join(
@@ -652,13 +738,15 @@ def get_last_incoming_email_details(db: Session, contact_ref_key: str, email: st
             return clean_subj, "", None
             
         date_str = msg.received_at.strftime("%d.%m.%Y, %H:%M") if msg.received_at else "Неизвестная дата"
-        from_name = msg.from_name or msg.from_email
-        
+        raw_from_name = (msg.from_name or "").strip()
+        if not raw_from_name or raw_from_name.lower() in {"null", "none", "неизвестно"}:
+            raw_from_name = msg.from_email
+
         if is_outbound_quote:
-            quote_header = f"{date_str}, {from_name} написал(а):"
+            quote_header = f"{date_str}, LongWang &lt;sales@longwang.ru&gt; написал(а):"
             body = re.sub(r'(?i)(?:<br\s*/?>|\n)\s*(?:с\s+уважением|best\s+regards|менеджер|longwang|------------------------------).*$', '', body, flags=re.DOTALL).strip()
         else:
-            quote_header = f"{date_str}, {from_name} &lt;{msg.from_email}&gt;:"
+            quote_header = f"{date_str}, {raw_from_name} &lt;{msg.from_email}&gt; написал(а):"
             
         quoted_lines = []
         for line in body.split('\n'):
@@ -727,7 +815,36 @@ def find_last_kp_attachment(imap_host: str, user: str, password: str, recipient:
         
     return kp_attachments
 
-def save_draft_to_imap(subject: str, body: str, recipient: str, quote_text: str = "", extra_attachments: list = None, in_reply_to: str = None) -> bool:
+def validate_draft_before_save(subject: str, body: str, recipient: str, is_cold: bool = False, in_reply_to: str = None, quote_text: str = "") -> tuple[bool, str]:
+    """
+    Pre-Draft Quality Gate: prevents saving broken subjects, fake Re: prefixes on cold emails,
+    hallucinated staff greetings, or misattributed quotes into IMAP Drafts.
+    """
+    subj = (subject or "").strip()
+    if len(subj) < 8:
+        return False, f"Слишком короткая тема: '{subj}'"
+    if re.search(r'\s+(?:для|по|от|и|в|на)\s*$', subj, flags=re.IGNORECASE):
+        return False, f"Обрезанная тема на предлоге: '{subj}'"
+    if is_cold and not in_reply_to and re.match(r'^Re:\s*', subj, flags=re.IGNORECASE):
+        return False, f"Запрещенный префикс 'Re:' в холодном письме без треда: '{subj}'"
+
+    first_line = (body or "").strip().split('\n')[0].strip().lower()
+    if any(w in first_line for w in ["null", "коллега, добрый", "контактное лицо"]):
+        return False, f"Недопустимое приветствие: '{first_line[:60]}'"
+
+    if quote_text:
+        q_low = quote_text.lower()
+        if "null <" in q_low or "null &lt;" in q_low:
+            return False, "В цитате обнаружен отправитель 'null'"
+        # If quote header attributes the email to the client, ensure it is not our own outgoing text
+        first_q_line = q_low.split("<br>")[0]
+        if recipient and recipient.lower() in first_q_line and "sales@longwang.ru" not in first_q_line:
+            if any(m in q_low for m in ["получили вашу заявку", "под вас выделяем человека", "проблемы с оплатами в кнр нейтрализованы", "спешим сообщить, что проблемы с оплатами"]):
+                return False, "В цитате от имени клиента обнаружен текст нашей компании"
+
+    return True, "OK"
+
+def save_draft_to_imap(subject: str, body: str, recipient: str, quote_text: str = "", extra_attachments: list = None, in_reply_to: str = None, is_cold: bool = False) -> bool:
     from imap_tools import MailBox
     from email.message import EmailMessage
 
@@ -767,8 +884,17 @@ def save_draft_to_imap(subject: str, body: str, recipient: str, quote_text: str 
             logger.warning(f"[QUALITY GATE] В цитате для {recipient} не обнаружено содержательного текста. Цитата исключена.")
             quote_text = ""
 
-    subject = re.sub(r'[,.\s]+(?:ООО|АО|ПАО|ЗАО|ИП|НПО|ПКФ)\s*$', '', subject, flags=re.IGNORECASE)
+    subject = re.sub(r'[,.\s]+(?:для|по|от)\s+(?:ООО|АО|ПАО|ЗАО|ИП|НПО|ПКФ)?\s*$', '', subject, flags=re.IGNORECASE)
     subject = re.sub(r'«([^»]+),\s*»', r'«\1»', subject)
+    subject = re.sub(r'"\s*([^"]+)\s*"', r'«\1»', subject)
+    subject = re.sub(r'\s+', ' ', subject).strip()
+    if is_cold and not in_reply_to:
+        subject = re.sub(r'^(?:Re:\s*)+', '', subject, flags=re.IGNORECASE).strip()
+
+    ok_guard, guard_reason = validate_draft_before_save(subject, body, recipient, is_cold=is_cold, in_reply_to=in_reply_to, quote_text=quote_text)
+    if not ok_guard:
+        logger.warning(f"[PRE-DRAFT GUARD BLOCKED] Черновик для {recipient} отклонен: {guard_reason}")
+        return False
     subject = re.sub(r'"\s*([^"]+)\s*"', r'«\1»', subject)
     subject = re.sub(r'\s+', ' ', subject).strip()
 

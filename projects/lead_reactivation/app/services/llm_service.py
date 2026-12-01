@@ -802,8 +802,7 @@ class LLMService:
         return json.loads(response_text)
 
     def generate_reactivation_draft(self, contact_summary: dict, company_summary: dict, is_buyer: bool, article_title: str, article_url: str, article_desc: str, style: str = "деловой", client_name: str = "", company_name: str = "", force_provider: str = None, previous_email_context: str = None, step_num: int = 1, has_sent_partnership_prelude: bool = False, price_objection_text: str = None, client_email: str = "") -> tuple[str, str]:
-        from scripts.test_pilot_reactivation import extract_first_name, COMMON_FIRST_NAMES, SURNAME_ENDINGS
-        from app.services.email_composer import clean_company_name
+        from app.services.email_composer import extract_first_name, COMMON_FIRST_NAMES, SURNAME_ENDINGS, clean_company_name
         import hashlib
         import re
 
