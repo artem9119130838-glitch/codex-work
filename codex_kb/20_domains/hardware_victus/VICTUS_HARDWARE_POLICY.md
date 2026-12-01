@@ -13,9 +13,9 @@
 4. [Безопасный режим (Safe Mode) и конфигурация BCD](#4-безопасный-режим-safe-mode-и-конфигурация-bcd) (строки 54–66)
 5. [Подключение и калибровка внешних 2K/4K мониторов](#5-подключение-и-калибровка-внешних-2k4k-мониторов-hdmi--nvidia-rtx-3060) (строки 68–92)
 6. [Меню аварийного восстановления: F8 Legacy vs Macrium](#6-меню-аварийного-восстановления-f8-legacy-vs-macrium-reflect-winpe) (строки 94–112)
-7. [Реестр личной техники и сетевая топология (Дача / Дом)](#7-реестр-личной-техники-и-сетевая-топология-дача--дом) (строки 114–154)
-8. [Реестр повторяющихся системных ошибок и резервный VPN Happ (Anti-Recidivism Log)](#8-реестр-повторяющихся-системных-ошибок-и-резервный-vpn-happ-anti-recidivism-log) (строки 156–185)
-9. [Канонический бэкап FreeFileSync и подбор роутеров под VPS/VPN](#9-канонический-бэкап-freefilesync-и-подбор-роутеров-под-vpsvpn)
+7. [Реестр личной техники и сетевая топология (Дача / Дом)](#7-реестр-личной- техники-и-сетевая-топология-дача--дом) (строки 100–159)
+8. [Реестр повторяющихся системных ошибок и резервный VPN Happ (Anti-Recidivism Log)](#8-реестр-повторяющихся-системных-ошибок-и-резервный-vpn-happ-anti-recidivism-log) (строки 160–191)
+9. [Канонический бэкап FreeFileSync и подбор роутеров под VPS/VPN](#9-канонический-бэкап-freefilesync-и-подбор-роутеров-под-vpsvpn) (строки 193–199)
 
 ---
 
@@ -102,10 +102,12 @@
 ### 1. Сводная таблица устройств и сетевых идентификаторов
 | Устройство | Сетевое имя | MAC-адрес | Локальный IP (дача) | VPN-контур (VPS WireGuard) | Назначение и специфика |
 |---|---|---|---|---|---|
-| **HP Victus 16** | `Victus` | `58:ce:2a:30:b2:1d` | `192.168.1.46` | `10.10.0.5/32` (адаптер `victus`) | Основная рабочая станция, Realtek Gaming GbE, Intel Wi-Fi 6E |
+| **HP Victus 16** | `Victus` | `58:ce:2a:30:b2:1d` | `192.168.1.46` / `.48` | `10.10.0.12/32` (`victus_test`) | Основная рабочая станция, Realtek Gaming GbE, Intel Wi-Fi 6E |
+| **Huawei MateBook 14** | `MateBook` | `38:18:68:de:16:f6` | `192.168.1.119` | `10.10.0.10/32` (`Matebook_Fixed.conf`, дома выкл.) | Мобильный ПК (`Artem`), OpenSSH `matebook` настроен для доступа с Victus |
 | **HP Notebook** | `HP-Notebook` | `fc:f8:ae:19:ab:8b` | `192.168.1.60` | `10.10.0.11/32` (`hp_wireguard.conf`) | Второй ноутбук, шлюз ICS для приставки Xbox |
 | **Игровая приставка** | `XBOX` | `3c:fa:06:7a:ce:fc` | `192.168.1.53` (Wi-Fi/роутер)<br>`192.168.137.2` (кабель к ПК) | Выход через ICS шлюз `192.168.137.1` или роутер | Microsoft Xbox (Series/One), обход геоблока 0x80a40401 |
 | **Дачный роутер** | `Keenetic_Omni` | `f8:5e:3c:0b:74:72` | `192.168.1.1` | L2TP/PPTP клиент к VPS (поддерживается) | ZyXEL Keenetic Omni II, NDMS v2.08(AAUS.4)C2, flash 8MB |
+| **Роутер Cudy WR1300** | `Cudy-WR1300` | — (новый, куплен) | `192.168.10.1` (сток) | WireGuard клиент (резерв пира `10.10.0.13/32`) | MediaTek MT7621AT (2c/4t 880 МГц), 1G WAN+4×LAN, USB 3.0, WireGuard + `VPN Policy` |
 | **OnePlus 15** | `OnePlus-15` | `ba:b9:9b:9b:4f:c1` | `192.168.1.34` | WireGuard клиент | Личный смартфон Артема (OxygenOS) |
 | **realme C53** | `realme-C53` | `2e:1c:1f:d6:0d:fa` | `192.168.1.51` | — | Дополнительный смартфон |
 | **VPS (Казахстан)** | `vps` (хост) | — | Внешний: `109.248.170.181` | Сервер: `10.10.0.1/24` (порт 51820) | Ubuntu 22.04 LTS (Караганда), WireGuard, OpenVPN, 3x-ui |
@@ -177,6 +179,15 @@
    - **Европейский контур (Geodema в Happ):** Используется строго для ChatGPT, Gemini и сервисов, блокирующих IP Казахстана/СНГ.
    - **Канонический файл маршрутизации Happ:** Создан и экспортирован файл [happ_codex_routing.json](file:///C:/Codex/projects/server_ops/happ_codex_routing.json) (копия на Рабочем столе [happ_routing_codex.json](file:///C:/Users/Артем/Desktop/happ_routing_codex.json)) с разметкой 93 доменов (1С, Telegram, YouTube, WhatsApp через VPN; госсервисы и зона `.ru` — напрямую).
 
+### Триада ошибки Antigravity `unknown uri scheme: "C:\\Codex"` на MateBook и конфликт «туннель в туннеле»
+1. **Симптом:** На ноутбуке MateBook (`192.168.1.119`) агент Antigravity немедленно падал с `Error Unknown: Agent execution terminated (unknown uri scheme)`, несмотря на то, что браузерный Gemini отвечал `HTTP 200 OK`. Параллельно при активации клиентского WireGuard внутри домашнего Wi-Fi (за Keenetic) на ноутбуке пропадал весь интернет.
+2. **Первопричина:**
+   - В `C:\Users\Artem\.gemini\antigravity\conversation_summaries.db` и `AppData\Roaming\Antigravity\app_storage.json` (`project_id: 671acd7b...`) путь рабочей области сохранился как сырой `C:\Codex` вместо URI `file:///c%3A/Codex`.
+   - Домашний роутер Keenetic уже держит активный туннель `Wireguard1` и пробрасывает Google/Gemini; повторный WireGuard на ноутбуке создавал конфликт маршрутов.
+3. **Архитектурное решение:**
+   - Путь в `conversation_summaries.db` и `app_storage.json` заменен на канонический `file:///c%3A/Codex` (`project_id: 4f8ae0c9...`).
+   - В домашней сети Keenetic клиентский WireGuard на MateBook держится **выключенным**; конфиг [Matebook_Fixed.conf](file:///C:/Codex/projects/server_ops/clients%20configs/Matebook_Fixed.conf) (`MTU = 1240`, `DNS = 10.10.0.1, 1.1.1.1`) используется только вне дома.
+
 ---
 
 ## 9. Канонический бэкап FreeFileSync и подбор роутеров под VPS/VPN
@@ -184,5 +195,5 @@
 - **Аудит бюджетных роутеров под VPS (`109.248.170.181`, активны WireGuard `51820`, OpenVPN `1194`, VLESS `2053`; L2TP/PPTP не активны):**
   1. Всегда различать базовые и `Pro`/`v2.0` ревизии (например, `Tenda TX12 [2x LAN]` vs `TX12 Pro v2.0 [3x LAN]` — поисковики их смешивают).
   2. Модели **без** поддержки активных каналов VPS / OpenWrt (только PPTP/L2TP): `Huawei AX1 Plus`, `Xiaomi Mesh AC1200 (RD13)`, `Netis N3`, `Digma DWR-AC1202` (2 МБ Flash), `Mercusys AC12 V2`.
-  3. Оптимальный бюджетный выбор в DNS с **гигабитными портами (1 Гбит/с)**, встроенным **WireGuard** и доменным/поузельным **раздельным туннелированием (`VPN Policy`)** из коробки: **`Cudy WR1300` / `WR1300S`** (MT7621AT, ~70–130 Мбит/с в WireGuard) либо **`Cudy WR3000`** (ARM MT7981B, 200–350 Мбит/с в WireGuard). `Cudy WR1300E` — урезанная версия (2× LAN, без USB).
+  3. Выбран и **куплен** роутер **`Cudy WR1300`** (MT7621AT, 1 Гбит/с WAN+4×LAN, USB 3.0, встроенный WireGuard и `VPN Policy`, реальная скорость WireGuard ~70–130 Мбит/с). Инструкция настройки: [CUDY_WR1300_VPN_SETUP.md](file:///C:/Codex/codex_kb/30_runbooks/CUDY_WR1300_VPN_SETUP.md).
 

@@ -1,67 +1,49 @@
 # SESSION SUMMARY — Итоги сессии и handoff-контекст
 
-**Дата и время сжатия (DT):** 2026-12-01 10:52:00
+**Дата и время сжатия (DT):** 2026-12-01 10:55:00
 
 ---
 
 ## 🔍 Итог сессии в один абзац
-
-В ходе сессии разобрана архитектура обмена с Битрикс24 и 1С (обоснован отказ от MCP в пользу Python-скриптов для массовой аналитики чатов и Диска), проведен пилотный аудит переписок и задач ВЭД за 14 дней (выявлены 4 незакрытых поручения и разрыва в регламентах), спроектирован 3-фазный каскадный конвейер консолидации базы регламентов логистики в `projects/HR` (41 файл на диске `D:` + 16 задач Б24), а также проведена комплексная диагностика и системное оздоровление сервера 1С на VPS (`109.248.170.181`): ликвидирован рецидив зависания `rphost` по памяти с восстановлением 10 ГБ Swap, внедрением cgroup-лимитов, автономного сторожа и ночной ротации, устранен спам `dbda/config.cfg`, снижен ядерный `tcp_syn_retries`, а также выявлена и ликвидирована первопричина 3–4-минутного зависания входа в 1С:УНФ (`ОтправитьДляОбработки` на заблокированный Qrator-ом для КЗ-VPS домен `oauth.bitrix.info` из расширения `Битрикс24КомплексУНФ`). Сессия полностью завершена по инфраструктурной части; дальнейшие шаги опциональны (запуск 3 фаз в HR или проксирование `1c-edo.ru`).
+В ходе сессии настроен безопасный беспарольный доступ по OpenSSH (`matebook`) с Victus на второй ноутбук MateBook (`192.168.1.119`), диагностирована и устранена причина сбоя агента Antigravity на MateBook (исправлены сырые пути `C:\Codex` на URI `file:///c%3A/Codex` в `conversation_summaries.db` и `app_storage.json`) и конфликт клиентского WireGuard с домашним роутером Keenetic; кроме того, экстренно перезапущен залипший процесс 1С `rphost` на VPS (`109.248.170.181`), подготовлена пошаговая инструкция по настройке купленного роутера `Cudy WR1300` на Рабочий стол и в репозиторий, а новый роутер зафиксирован в реестрах личной техники. Проведён аудит раздувания личного Git-репозитория (`.git` занимает ~1.08 ГБ, из них 320.94 МБ в `HEAD` и ~700 МБ в истории).
 
 ---
 
-## 1. Выполненные задачи (Свершившиеся факты vs Черновики)
-
-### Свершившиеся решения и изменения:
-1. **Ликвидация рецидивов тормозов 1С по памяти на VPS (`109.248.170.181`):**
-   - Исправлена поврежденная строка в `/etc/fstab`, выставлены права `0600` на `/Storage/swap0` и включен Swap (`10G`).
-   - Внедрен systemd drop-in `/etc/systemd/system/srv1cv8-8.5.1.1150.service.d/override.conf` (`MemoryHigh=4.0G`, `MemoryMax=5.0G`, `Restart=always`).
-   - Развернут сторож [watchdog_1c.sh](file:///C:/Codex/projects/server_ops/scripts/watchdog_1c.sh) (`/Storage/watchdog_1c.sh`, cron `*/5 * * * *` с `flock` и явным `/sbin/swapon`) + ежедневный рестарт `srv1cv8-8.5.1.1150.service` в 04:30 МСК (`30 1 * * *` UTC).
-   - Восстановлен валидный JSON `{}` в `/home/usr1cv8/.1cv8/1C/1cv8/1Cv8DbDA/.../config/config.cfg` (прекращен ежесекундный спам `JSON parse error`).
-2. **Устранение 3–4-минутного зависания входа в 1С:УНФ (`ОтправитьДляОбработки`):**
-   - Снятием дампа сокетов (`ss -tapn`) и анализом `20261130000000.lgp` доказано, что при входе расширение `Битрикс24КомплексУНФ` стучится на `oauth.bitrix.info` (`178.248.237.41:443`), пакеты к которому Qrator отбрасывает для IP казахстанского VPS (в отличие от ПК в РФ).
-   - Пользователь отключил активность расширения `Битрикс24: Коннектор к 1С для УНФ` в УНФ (проверено на VPS: `NO_STUCK_BITRIX_SOCKET`) и оставил отключенными телеметрию/новости/автообновления.
-   - На VPS в `/etc/sysctl.d/99-1c-network.conf` снижен `net.ipv4.tcp_syn_retries=3` (~15 сек вместо 127 сек).
-3. **Проектирование каскадной системы регламентов логистики (HR):**
-   - Подготовлены 3 фазовых документа в `projects/HR/`: [LOGISTICS_PHASE_1_HARVEST.md](file:///C:/Codex/projects/HR/LOGISTICS_PHASE_1_HARVEST.md), [LOGISTICS_PHASE_2_GAP_ANALYSIS.md](file:///C:/Codex/projects/HR/LOGISTICS_PHASE_2_GAP_ANALYSIS.md), [LOGISTICS_PHASE_3_REGULATION_BUILD.md](file:///C:/Codex/projects/HR/LOGISTICS_PHASE_3_REGULATION_BUILD.md) (уже зафиксированы в `9245c20`).
-
-### Черновики и неподтвержденные к запуску предложения:
-- **Пилот аудита ВЭД (24.11):** Предложены 4 задачи в Битрикс24 (Азату ID `20` по поштучной детализации в опросниках и запрету передачи карго без твердой ставки; Cindy Qian ID `86` по 3-частной схеме логистики; напоминание по `#6086`). В боевой Б24 не отправлялись, ожидают подтверждения.
-- **Проксирование РФ-сервисов для 1С-ЭДО / ЕГРН:** Зафиксировано, что `https://1c-edo.ru:443` и `https://npchk.nalog.gov.ru/FNSNDSCAWS_2?wsdl` с KZ VPS отваливаются по таймауту. Вопрос организации РФ-прокси для `1c-edo.ru` пока не инициирован.
+## 1. Выполненные задачи (Успехи)
+- Поднят OpenSSH Server на MateBook (`192.168.1.119`, пользователь `Artem`) и настроен беспарольный вход с Victus через ключ `id_ed25519` (алиас `matebook` в `~/.ssh/config`).
+- Подготовлен исправленный WireGuard-профиль [Matebook_Fixed.conf](file:///C:/Codex/projects/server_ops/clients%20configs/Matebook_Fixed.conf) (`MTU = 1240`, `DNS = 10.10.0.1, 1.1.1.1`) и подтверждено, что в домашней сети за Keenetic доступ к Google/Gemini (`HTTP 200 OK`) работает напрямую через роутер без клиентского VPN.
+- Устранена ошибка `Error Unknown: Agent execution terminated (unknown uri scheme: "C:\\Codex")` на MateBook путём патча 4 записей в `conversation_summaries.db` и сброса `project_id` в `app_storage.json` на `4f8ae0c9-2fcb-4a9c-9ac9-f55919bffc8f` (с созданием `.bak_fix`).
+- Выполнена стабилизация VPS 23.11.2026 (перезапуск `srv1cv8-8.5.1.1150.service` и разгрузка Swap, впоследствии дополненная в параллельной сессии лимитами cgroup и сторожем `INC-2026-11-30-02`).
+- Подготовлена инструкция по настройке `Cudy WR1300` на Рабочий стол Victus (`Инструкция_настройка_Cudy_WR1300_VPS.txt`) и в runbook репозитория; устройство внесено в реестры [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md) и [ROUTER_AND_VPN.md](file:///C:/Codex/codex_kb/10_assets/ROUTER_AND_VPN.md).
 
 ---
 
 ## 2. Измененные и новые файлы
-
-- [projects/server_ops/scripts/watchdog_1c.sh](file:///C:/Codex/projects/server_ops/scripts/watchdog_1c.sh) — сторож памяти 1С и статуса Swap для cron на VPS.
-- [codex_kb/00_control/INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) — инциденты № 32 (`INC-2026-11-30-02` по `rphost`/Swap) и № 33 (`INC-2026-12-01` по GeoIP-зависанию `oauth.bitrix.info` / `ОтправитьДляОбработки`).
-- [codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md) — раздел 14 (лимиты cgroup, `watchdog_1c.sh`, `tcp_syn_retries=3`, `SYN-SENT` аудит).
-- [projects/1c_odata/ERP_1C_POLICY.md](file:///C:/Codex/projects/1c_odata/ERP_1C_POLICY.md) — строка в разделе 15 (Anti-Recidivism Log) по `Битрикс24КомплексУНФ` и `config.cfg`.
-- [codex_kb/SCRIPTS_CATALOG.md](file:///C:/Codex/codex_kb/SCRIPTS_CATALOG.md) — регистрация `watchdog_1c.sh` в разделе 14 (`infra_vps`).
-- [linux/SKILL.md](file:///C:/Users/Артем/.gemini/config/skills/linux/SKILL.md) — раздел 12 (диагностика `rphost`, `SYN-SENT`, `dbda`).
-- [1c_unf/SKILL.md](file:///C:/Users/Артем/.gemini/config/skills/1c_unf/SKILL.md) — памятка по GeoIP-блокировкам РФ-сервисов с KZ VPS.
+- [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md)
+- [ROUTER_AND_VPN.md](file:///C:/Codex/codex_kb/10_assets/ROUTER_AND_VPN.md)
+- [CUDY_WR1300_VPN_SETUP.md](file:///C:/Codex/codex_kb/30_runbooks/CUDY_WR1300_VPN_SETUP.md)
+- [README.md](file:///C:/Codex/codex_kb/30_runbooks/README.md)
+- `C:\Users\Артем\Desktop\Инструкция_настройка_Cudy_WR1300_VPS.txt` (локально на Рабочем столе)
+- `C:\Codex\projects\server_ops\clients configs\Matebook_Fixed.conf` (в `.gitignore`)
 
 ---
 
 ## 3. Критические ошибки и извлеченные уроки (Lessons Learned)
-
-1. **Повреждение `/etc/fstab` обнуляет Swap незаметно:** Без регулярной проверки `swapon --show` (с явным `PATH`/`/sbin/swapon` в cron!) сервер при рестарте остается с `0B Swap`, и любой скачок `rphost` парализует 1С.
-2. **GeoIP / Qrator-блокировки зарубежных VPS маскируются под «тормоза 1С»:** Недоступные из Казахстана `oauth.bitrix.info` (`178.248.237.41`), `1c-edo.ru` и `npchk.nalog.gov.ru` при `tcp_syn_retries=6` вешают клиент 1С на 127–240 секунд на входе. Проверка: `ss -tapn | grep rphost` (искать `SYN-SENT`) + сравнение `Test-NetConnection` с ПК в РФ.
-3. **Недельная ротация логов 1С (`.lgp`):** 1С создает файлы `1Cv8Log/YYYYMMDD000000.lgp` по понедельникам — события вторника пишутся во вчерашний понедельничный файл (`20261130000000.lgp`).
-4. **Не путать `Битрикс24КомплексУНФ` с нашим внешним обменом:** Встроенное расширение УНФ не используется нашими скриптами `projects/1c_odata/` (которые ходят через OData и Webhook), но именно оно подвешивало вход в УНФ.
+- При переносе/открытии рабочей папки в Antigravity запись сырого Windows-пути `C:\Codex` вместо URI `file:///c%3A/Codex` ломает движок агента с ошибкой `unknown uri scheme`.
+- Внутри домашней сети за роутером Keenetic с активным `Wireguard1` включать второй клиентский WireGuard на ноутбуке нельзя: возникает конфликт маршрутов и полная потеря связи.
+- Перед коммитом в монорепозитории обязателен аудит `git status` (`Cross-Session Differential Audit`): в рабочем дереве присутствовали сторонние картинки (`contract_page_*.png`, `invoice_page_img_0.png`) и параллельные правки `lead_reactivation`, которые исключены из коммита.
 
 ---
 
 ## 4. Открытые вопросы и следующие шаги
-
-1. При необходимости — настроить проксирование в РФ для `1c-edo.ru` (если нужен встроенный 1С-ЭДО в `1С:Бухгалтерии` прямо с VPS).
-2. При необходимости — запустить пилот постановки 4 задач ВЭД в Битрикс24 или перейти к выполнению Фазы 1 в проекте `projects/HR` по файлу [LOGISTICS_PHASE_1_HARVEST.md](file:///C:/Codex/projects/HR/LOGISTICS_PHASE_1_HARVEST.md).
-3. При желании полностью удалить расширение `Битрикс24КомплексУНФ` (сейчас оно безопасно отключено галочкой) — сделать это в нерабочее время при отсутствии активных сеансов.
+- После подключения роутера `Cudy WR1300` — сгенерировать на VPS (`109.248.170.181`) ключи для зарезервированного пира `10.10.0.13/32` и обновить MAC/IP роутера в [ROUTER_AND_VPN.md](file:///C:/Codex/codex_kb/10_assets/ROUTER_AND_VPN.md).
+- При необходимости — провести целенаправленную очистку тяжёлых бинарников в `C:\Codex` (в `HEAD` 320.94 МБ, включая `.doc` на 67.82 МБ и архивы `.zip`/`.csv`/`.pdf`; весь `.git` занимает ~1.08 ГБ).
+- Служба `sshd` на MateBook (`192.168.1.119`) временно оставлена включённой по решению пользователя.
 
 ---
 
-## 🚀 Промпт для быстрого старта нового чата
+## 🚀 Промпт для быстрого старта нового чата (Скопируйте в новый чат)
 
 ```text
-Продолжаем работу в контуре C:\Codex (проведя входную ревизию `AGENTS.md` и `.ai/SESSION_SUMMARY.md`). Если работаем с VPS или 1С — соблюдай `INFRA_VPS_POLICY.md` и `ERP_1C_POLICY.md`, а если переходим к сборке базы регламентов логистики — открой `projects/HR/LOGISTICS_PHASE_1_HARVEST.md`. Все модифицирующие операции сначала выводи в режиме `--dry-run` на согласование.
+Начни с входного аудита `AGENTS.md` (<23 КБ) и актуальных регламентов [ROUTER_AND_VPN.md](file:///C:/Codex/codex_kb/10_assets/ROUTER_AND_VPN.md) и [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md). Для настройки купленного роутера `Cudy WR1300` (пир `10.10.0.13/32`) или чистки тяжёлых файлов в Git (`C:\Codex`) сначала согласуй команды и изменения с VPS/Git в режиме `--dry-run` перед записью.
 ```
