@@ -60,3 +60,19 @@ vps_backups/
 *.dump
 *.sqlite
 *.mv.db
+# Heavy project assets kept locally on C: (excluded from Git)
+projects/local_inventory/inventory/snapshots/
+**/jason_zuo_pages/*.bin
+**/all_inlinks.csv
+**/filtered_inlinks.csv
+**/internal_all.csv
+**/ai_all.csv
+projects/Price creating/**/media/**/*.doc
+projects/Price creating/**/media/**/*.pdf
+projects/HR/**/*.pdf
+projects/HR/**/Книга продаж.docx
+projects/AI chats export/data/raw/
+projects/GoW Project/themes/themes/longwang/assets/img/market-page/hero.png
+projects/tilda_migration/qilin-theme/assets/img/_1.svg
+projects/mashinostroitel/**/Копия ТЗ на отправку.pdf
+projects/Price creating/**/reports/客户的要求.docx
