@@ -188,6 +188,13 @@
    - Путь в `conversation_summaries.db` и `app_storage.json` заменен на канонический `file:///c%3A/Codex` (`project_id: 4f8ae0c9...`).
    - В домашней сети Keenetic клиентский WireGuard на MateBook держится **выключенным**; конфиг [Matebook_Fixed.conf](file:///C:/Codex/projects/server_ops/clients%20configs/Matebook_Fixed.conf) (`MTU = 1240`, `DNS = 10.10.0.1, 1.1.1.1`) используется только вне дома.
 
+### Блокировка РФ-сервисов с VPS КЗ и конфликт `Happ DNS for TUN` с Keenetic (02.12.2026)
+1. **Симптом:** В 1С:УНФ перестало работать «Заполнить по ИНН или наименованию» (`Неизвестная ошибка при подключении к сервису`), при включении Хаба не открываются `1c.ru` и `novofon.ru`, а маршрутизация DNS на Keenetic (`Additional Unsorted`) уходит через СПб вместо КЗ.
+2. **Первопричина:**
+   - С VPS `109.248.170.181` (Казахстан) TCP-подключения на порт `443` до `api.orgregister.1c.ru` (`185.12.155.122`) и `novofon.ru` (`37.139.38.178`) падают по `Connection timed out` (фильтрация трафика от зарубежного IP дата-центра).
+   - На Keenetic Hero 4G (`192.168.1.1`) единственный системный DNS `8.8.8.8` таймаутился; на ПК при включённом `Happ ➔ Включить DNS для TUN` адаптер `happ-xray` (`172.19.0.2`) перехватывал даже прямые запросы к `192.168.1.1:53`.
+3. **Решение:** На Keenetic `8.8.8.8` заменён на `77.88.8.8` (`system configuration save`). Для Antigravity создан лаунчер [launch_proxy.vbs](file:///C:/Users/Артем/AppData/Local/Programs/antigravity/launch_proxy.vbs) с `HTTP_PROXY`/`HTTPS_PROXY=http://127.0.0.1:10820`. Для восстановления заполнения по ИНН в 1С:УНФ требуется российский HTTP/HTTPS-прокси в настройках «Доступ к Интернет-сервисам».
+
 ---
 
 ## 9. Канонический бэкап FreeFileSync и подбор роутеров под VPS/VPN
