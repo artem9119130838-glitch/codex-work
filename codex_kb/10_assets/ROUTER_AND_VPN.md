@@ -1,6 +1,6 @@
 # Asset: Router, VPN and Home Devices Network
 
-Дата обновления: 2026-10-03 (Аудит и ревизия через Keenetic RCI API)
+Дата обновления: 2026-12-01 (Аудит через Keenetic RCI API, расширение `domain-list5`)
 
 ## 1. Роутер Keenetic Hero 4G
 
@@ -94,7 +94,8 @@
 - `domain-list2` (**YouTube**): `youtube.com`, `youtu.be`, `ytimg.com`, `googlevideo.com`, `yt3.ggpht.com`, `redirector.googlevideo.com` -> `Wireguard1`
 - `domain-list3` (**WhatsApp / Meta**): `whatsapp.com`, `whatsapp.net`, `fbcdn.net`, `facebook.com` -> `Wireguard1`
 - `domain-list4` (**Unsorted**): `rutracker.org`, `binance.com`, `proton.me`, `github.com` -> `Wireguard1`
-- `domain-list5` (**Gemini KZ**): `gemini.google.com`, `aistudio.google.com`, `ai.google.dev` -> `Wireguard1`
+- `domain-list5` (**Gemini KZ**): `gemini.google.com`, `aistudio.google.com`, `generativelanguage.googleapis.com`, `ai.google.dev`, `alkalimakersuite-pa.clients6.google.com`, `makersuite.google.com`, `bard.google.com`, `clients6.google.com`, `clients4.google.com`, `waa-pa.clients6.google.com`, `people-pa.clients6.google.com`, `signaler-pa.clients6.google.com`, `proactivebackend-pa.googleapis.com`, `ogs.google.com`, `onegoogle.com`, `labs.google`, `content.googleapis.com`, `apis.google.com`, `lh3.googleusercontent.com` -> `Wireguard1`
+- *(Примечание от 2026-12-01: системный DNS в профиле `System` работает через `8.8.8.8` по UDP 53; при блокировке IP `109.248.170.181` со стороны Google Gemini требуется либо доп. IP на VPS через `SNAT`, либо Happ EU).*
 - `domain-list6` (**Google direct**): `google.com`, `accounts.google.com`, `gstatic.com` -> `PPPoE0`
 - `domain-list7` (**Telegram**): `telegram.org`, `t.me`, `telegram-cdn.org`, подсети `91.108.0.0/16`, `149.154.0.0/16`
 

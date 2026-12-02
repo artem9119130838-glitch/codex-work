@@ -13,6 +13,7 @@
 - `RAG_SYNC_RUNBOOK.md` - sync markdown Single Source of Truth into `marketing_db.knowledge_base`.
 - `TENDER_DATA_RUNBOOK.md` - tender data, AST GOZ, PDF/Excel workflows.
 - `LOCAL_INVENTORY_RUNBOOK.md` - local computer inventory workflow.
+- `MIKHAIL_VPS_MIGRATION_PREP.md` - ТЗ и чек-лист подготовки проектов Михаила к смене IP / переезду VPS (вынос адресов, аудит БД/cron, smoke-check).
 
 ## Rule
 

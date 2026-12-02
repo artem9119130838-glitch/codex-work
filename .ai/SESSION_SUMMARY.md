@@ -1,51 +1,29 @@
-# SESSION SUMMARY — Итоги сессии и handoff-контекст
+# Итоги сессии: Диагностика WireGuard / Keenetic для Gemini и подготовка к смене IP VPS (01–02.12.2026)
 
-**Дата и время сжатия (DT):** 2026-12-02 11:40:00
-
----
-
-## 🔍 Итог сессии в один абзац
-В ходе сессии настроен беспарольный OpenSSH (`matebook`) с Victus на второй ноутбук MateBook (`192.168.1.119`), диагностирована и устранена причина сбоя Antigravity на MateBook (`unknown uri scheme: "C:\\Codex"` в `conversation_summaries.db` и `app_storage.json`), разграничена работа WireGuard за домашним Keenetic, стабилизирован зависший процесс 1С `rphost` на VPS, подготовлена инструкция и зафиксирован в реестре устройств купленный роутер `Cudy WR1300`, а также выполнена глубокая очистка истории Git через `git-filter-repo` (размер `.git` сокращён с ~1.08 ГБ до ~52 МБ на обоих ПК без потери локальных файлов на диске `C:`).
+## Краткий итог (1 абзац)
+В сессии проведена сквозная диагностика канала WireGuard на VPS (`109.248.170.181`) и роутера Keenetic Hero 4G (`192.168.1.1`) из-за неработающего Google Gemini. Установлено, что туннель `Wireguard1` исправен (58 мс, 0% потерь, утечек IPv6 нет), но Google ограничил сам казахский IP `109.248.170.181` (`AS203087`) для авторизованных сессий Gemini («Gemini недоступен в вашей стране» даже в `Policy1`). Расширен список `domain-list5` на Keenetic, подготовлен запрос в поддержку хостинга на дополнительный IP (через `SNAT` без правки клиентских конфигов) и оформлено ТЗ для Михаила по подготовке к возможному переезду VPS. Сессию можно продолжать после ответа хостинга по дополнительному IP или получения инвентаризации от Михаила.
 
 ---
 
-## 1. Выполненные задачи (Успехи)
-- Поднят OpenSSH Server на MateBook (`192.168.1.119`, пользователь `Artem`) и настроен беспарольный вход с Victus (алиас `matebook`, ключ `id_ed25519`).
-- Подготовлен профиль [Matebook_Fixed.conf](file:///C:/Codex/projects/server_ops/clients%20configs/Matebook_Fixed.conf) (`MTU = 1240`, `DNS = 10.10.0.1, 1.1.1.1`) для поездок; подтверждено, что дома за Keenetic доступ к Google/Gemini (`HTTP 200 OK`) работает напрямую без клиентского VPN.
-- Исправлены пути `C:\Codex` ➔ `file:///c%3A/Codex` в `conversation_summaries.db` и `app_storage.json` на MateBook.
-- Экстренно перезапущен залипший `srv1cv8` на VPS 23.11.2026 (далее в параллельной сессии закреплён сторожем `INC-2026-11-30-02`).
-- Зарегистрирован купленный роутер `Cudy WR1300` (резерв пира `10.10.0.13/32`) в [ROUTER_AND_VPN.md](file:///C:/Codex/codex_kb/10_assets/ROUTER_AND_VPN.md) и [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md), добавлен runbook [CUDY_WR1300_VPN_SETUP.md](file:///C:/Codex/codex_kb/30_runbooks/CUDY_WR1300_VPN_SETUP.md) и памятка на Рабочий стол.
-- Очищена история Git через `git-filter-repo` (`412df9f`): `.git` сжат с **~1.08 ГБ** до **51.98 MiB** (Victus) и **52.50 MiB** (MateBook), 37 локальных файлов сохранены на `C:` и добавлены в [`.gitignore`](file:///C:/Codex/.gitignore), `MateBook` синхронизирован и очищен от временных скриптов.
-- Обновлён навык [git/SKILL.md](file:///C:/Users/Артем/.gemini/config/skills/git/SKILL.md) (Раздел 9: глубокая очистка истории `git-filter-repo` и точечный `git add`).
+## Выполненные задачи и изменённые файлы
+- **Роутер Keenetic (`192.168.1.1`):** расширен `object-group fqdn domain-list5` (+13 доменов Google AI/API) и сохранена конфигурация (`system configuration save`).
+- **Документация и регламенты:**
+  - [MIKHAIL_VPS_MIGRATION_PREP.md](file:///C:/Codex/codex_kb/30_runbooks/MIKHAIL_VPS_MIGRATION_PREP.md) — ТЗ для Михаила по выносу адресов, аудиту БД/cron и smoke-check перед возможным переездом VPS.
+  - [ROUTER_AND_VPN.md](file:///C:/Codex/codex_kb/10_assets/ROUTER_AND_VPN.md) — обновлён состав `domain-list5` и статус `dns-proxy`.
+  - [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md) — зафиксирован рецидив GeoIP-блокировки `109.248.170.181` и ограничение RAM Keenetic Hero 4G (112/131 МБ) для Xray/VLESS.
+  - [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) — добавлен инцидент `INC-2026-12-01-03`.
+  - [README.md](file:///C:/Codex/codex_kb/30_runbooks/README.md) — зарегистрирован новый ранбук `MIKHAIL_VPS_MIGRATION_PREP.md`.
 
 ---
 
-## 2. Измененные и новые файлы
-- [SESSION_SUMMARY.md](file:///C:/Codex/.ai/SESSION_SUMMARY.md)
-- [.gitignore](file:///C:/Codex/.gitignore)
-- [ROUTER_AND_VPN.md](file:///C:/Codex/codex_kb/10_assets/ROUTER_AND_VPN.md)
-- [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md)
-- [CUDY_WR1300_VPN_SETUP.md](file:///C:/Codex/codex_kb/30_runbooks/CUDY_WR1300_VPN_SETUP.md)
-- [README.md](file:///C:/Codex/codex_kb/30_runbooks/README.md)
-- [SKILL.md](file:///C:/Users/Артем/.gemini/config/skills/git/SKILL.md)
+## Lessons Learned
+- **Проверка `curl` без авторизации обманчива:** `curl https://gemini.google.com/app` с `109.248.170.181` отдаёт `HTTP 200` (экран Sign in), но авторизованные сессии и мобильный клиент с этого IP Google блокирует сообщением «Gemini недоступен в вашей стране» (подтверждено на `OnePlus` в `Policy1`).
+- **Keenetic Hero 4G не тянет Xray/VLESS (Happ):** на роутере занято 112 из 131 МБ RAM, поэтому ставить `XKeen`/`xray-core` на него нельзя — для Gemini используется либо Happ (`Geodema EU`), либо дополнительный IP на VPS с `iptables SNAT` (тогда клиентские конфиги, роутер, 1С и скрипты менять не нужно).
+- **Риск переезда VPS целиком:** перед любым переносом сервера обязателен «стоп-кран» для `cron` и `n8n` до финального дампа `marketing_db`, чтобы не допустить повторной генерации черновиков, дублей в Б24 и слива токенов LLM.
 
 ---
 
-## 3. Критические ошибки и извлеченные уроки (Lessons Learned)
-- Сырой путь `C:\Codex` вместо URI `file:///c%3A/Codex` в базах Antigravity вызывает падение агента (`unknown uri scheme`).
-- Поверх домашнего Keenetic с активным `Wireguard1` нельзя включать второй WireGuard-клиент на ноутбуке.
-- Перед `git-filter-repo` обязательны внешний бэкап локальных/незакоммиченных файлов и переподключение `origin` после прогона, а на втором ПК — `git reset --hard origin/master`.
-
----
-
-## 4. Открытые вопросы и следующие шаги
-- После физического подключения `Cudy WR1300` — сгенерировать на VPS (`109.248.170.181`) ключи для пира `10.10.0.13/32` и обновить MAC/IP в [ROUTER_AND_VPN.md](file:///C:/Codex/codex_kb/10_assets/ROUTER_AND_VPN.md).
-- Служба `sshd` на MateBook (`192.168.1.119`) временно оставлена включённой по решению пользователя.
-
----
-
-## 🚀 Промпт для быстрого старта нового чата (Скопируйте в новый чат)
-
+## Промпт для продолжения (в новой сессии)
 ```text
-Начни с входного аудита `AGENTS.md` (<23 КБ) и актуальных регламентов [ROUTER_AND_VPN.md](file:///C:/Codex/codex_kb/10_assets/ROUTER_AND_VPN.md) и [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md). Для настройки роутера `Cudy WR1300` (пир `10.10.0.13/32` на VPS) или работы с инфраструктурой сначала согласуй изменения в режиме `--dry-run` перед записью.
+Продолжаем задачу по дополнительному IP на VPS (109.248.170.181) и подготовке к возможному переезду: проверь ответ хостинга / список зависимостей от Михаила (см. codex_kb/30_runbooks/MIKHAIL_VPS_MIGRATION_PREP.md и codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md). Соблюдай pre-flight дисциплину и перед любыми изменениями на VPS или в конфигах выведи план в режиме --dry-run на согласование.
 ```

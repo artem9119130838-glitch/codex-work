@@ -176,7 +176,7 @@
 3. **Архитектурное решение и разделение ролей:**
    - **Основной канал (Keenetic WireGuard):** Оставляется включенным на роутере для приставки Xbox (обход 0x80a40401), YouTube в 4K (407 Мбит/с), WhatsApp и повседневной работы 1С:УНФ.
    - **Резерв 1С (Личный VLESS-Reality в Happ):** На VPS поднят узел VLESS-Reality (`109.248.170.181:2053`, SNI `jojoq.kz`). При троттлинге WireGuard на ПК включается узел `KZ VPS 1C`, дающий <1 мс локального сокета и 0% потерь.
-   - **Европейский контур (Geodema в Happ):** Используется строго для ChatGPT, Gemini и сервисов, блокирующих IP Казахстана/СНГ.
+   - **Европейский контур (Geodema в Happ):** Используется строго для ChatGPT, Gemini и сервисов, блокирующих IP Казахстана/СНГ. *(Подтверждено 01.12.2026: даже в `Policy1` на Keenetic и с расширенным `domain-list5` Google выдаёт «Gemini недоступен в вашей стране» для `109.248.170.181` (`AS203087`). Ставить Xray/VLESS от Happ на Keenetic Hero 4G нельзя — занято 112/131 МБ RAM; для работы Gemini на роутере нужен либо доп. IP на VPS через `SNAT`, либо отдельный роутер с 256–512 МБ RAM).*
    - **Канонический файл маршрутизации Happ:** Создан и экспортирован файл [happ_codex_routing.json](file:///C:/Codex/projects/server_ops/happ_codex_routing.json) (копия на Рабочем столе [happ_routing_codex.json](file:///C:/Users/Артем/Desktop/happ_routing_codex.json)) с разметкой 93 доменов (1С, Telegram, YouTube, WhatsApp через VPN; госсервисы и зона `.ru` — напрямую).
 
 ### Триада ошибки Antigravity `unknown uri scheme: "C:\\Codex"` на MateBook и конфликт «туннель в туннеле»
