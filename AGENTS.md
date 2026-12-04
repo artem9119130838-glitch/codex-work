@@ -59,6 +59,7 @@
 - **Dry-Run First:** Модифицирующие операции (PATCH/POST OData, CRM, почта, Docker) разрешены ИСКЛЮЧИТЕЛЬНО ПОСЛЕ СОГЛАСОВАНИЯ ВЫВОДА В РЕЖИМЕ `--dry-run` В ЧАТЕ!
 - **Strict Fact-Check Invariant:** Запрещено делать выводы о данных без фактической аппаратной проверки. Обязателен запуск Python-скрипта с фиксацией счетчиков (`count == 0` — зеленая зона).
 - **Russian VAT 22% Invariant:** Во всех контурах (таможня, КНР, тендеры, 1С:УНФ, CRM, КП) ставка НДС в РФ составляет СТРОГО 22% (не 20%!).
+- **1C No-New-Counterparty Invariant:** В 1С:УНФ **КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО** программно создавать новых контрагентов (`POST Catalog_Контрагенты`). Разрешено только создавать/обновлять Лидов (`Catalog_Лиды`) и Контактные лица (`Catalog_КонтактныеЛица`), а также обновлять (`PATCH`) уже существующих контрагентов. Перевод лида в контрагента выполняется вручную при размещении заказа. См. [ERP_1C_POLICY.md](file:///C:/Codex/projects/1c_odata/ERP_1C_POLICY.md).
 
 ---
 
@@ -110,6 +111,7 @@
 | Китай, фабрика, снабжение, металлоизделия, трубы/штоки, закупщицы КНР | **Снабжение КНР** | [CHINA_SUPPLY_POLICY.md](file:///C:/Codex/codex_kb/20_domains/china_supply/CHINA_SUPPLY_POLICY.md) |
 | VPS, сервер, docker, nginx, порт | **VPS & DevOps** | [INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md) |
 | Victus, Xbox, роутер, техника, GPU | **Личная техника & Victus** | [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md) |
+| Путешествия, билеты, маршруты, Шри-Ланка | **Путешествия** | [TRAVEL_POLICY.md](file:///C:/Codex/codex_kb/20_domains/travel/TRAVEL_POLICY.md) |
 | Metabase, дашборд, воронка, SQL | **Аналитика BI** | [METABASE_ANALYTICS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/analytics/METABASE_ANALYTICS_POLICY.md) |
 | Аварии, сбои бюджета, инциденты LLM | **Архитектура & Контроль** | [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) |
 
