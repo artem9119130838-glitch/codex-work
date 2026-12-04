@@ -167,5 +167,10 @@
 4. **Сетевой таймаут и GeoIP-блокировки (KZ VPS):**
    * В `/etc/sysctl.d/99-1c-network.conf` закреплено `net.ipv4.tcp_syn_retries=3` (~15 сек вместо 127 сек), исключая многоминутное зависание `rphost` при сбросе пакетов внешними серверами.
    * При диагностике зависаний 1С обязательно проверять зависшие сокеты `ss -tapn | grep rphost` на статус `SYN-SENT` (известные недоступные из КЗ домены: `oauth.bitrix.info`, `1c-edo.ru`, `npchk.nalog.gov.ru`).
+5. **Прокси платформы 1С на Linux (`inetcfg.xml`):**
+   * В свежих версиях БСП/УНФ под Linux настройка прокси в интерфейсе отсутствует — для работы «Заполнить по ИНН» (`api.orgregister.1c.ru`) используется `/opt/1cv8/x86_64/8.5.1.1150/conf/inetcfg.xml` с `bypassOnLocal="true"` и обязательным исключением локальных сетей и `*.bitrix24.ru` в `bypassOnAddresses`.
+6. **Резервный канал сотрудников (`3x-ui` VLESS-Reality, `2053/tcp`):**
+   * При ТСПУ-троттлинге UDP `51820` (WireGuard) у удалённых сотрудников используется канонический скрипт `projects/server_ops/scripts/manage_3xui_vless.py` (`--dry-run` / `--apply`, автоматический бэкап `x-ui.db`) и инструкция `projects/server_ops/VLESS_HAPP_INSTRUCTION.md`. В клиенте Happ ссылки `vless://` добавляются через `Ctrl+V` / «Вставить из буфера обмена» (не в «URL подписки»).
+
 
 
