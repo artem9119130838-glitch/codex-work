@@ -1,31 +1,32 @@
-# Итоги сессии: Прокси 1С:УНФ (ИНН), диагностика SMTP Hostland и резервный VLESS для сотрудников (03–04.12.2026)
+# Итоги сессии: Маршрутизация Битрикс24, 1С:Диалог и обратимый почтовый туннель Hostland на VPS (04.12.2026)
 
 ## Краткий итог (1 абзац)
-В сессии проверена связность до VPS `109.248.170.181`, работоспособность российского прокси `195.239.140.59:3128` и причина ошибки SMTP (код 25) при отправке почты `longwang.ru` из 1С. На сервере 1С настроен российский HTTP/HTTPS-прокси (`/opt/1cv8/x86_64/8.5.1.1150/conf/inetcfg.xml`) для восстановления заполнения по ИНН, служба `srv1cv8-8.5.1.1150.service` перезапущена. Для сотрудников Александры и Ирины разработан канонический скрипт [manage_3xui_vless.py](file:///C:/Codex/projects/server_ops/scripts/manage_3xui_vless.py), выпущены резервные ключи VLESS-Reality (`2053/tcp`) и подготовлена инструкция [VLESS_HAPP_INSTRUCTION.md](file:///C:/Codex/projects/server_ops/VLESS_HAPP_INSTRUCTION.md), а отчёт и инструменты выложены для Михаила в `wlissespanchame370-cyber/n8n_email_ai` (`docs/1c_vpn_ops/`, коммит `66a385a`). По `mail.hostland.ru` (`25/465/587/993`) 03.12 и 04.12 подтверждён обрыв трассировки с `109.248.170.181` после 8-го хопа `185.0.44.135` — результаты переданы в поддержку Hostland.
+В сессии диагностирован и устранён обрыв сетевой связности VPS `109.248.170.181` до российских сервисов (`*.bitrix24.ru`, `1cdialog.com`, `mail.hostland.ru`). На VPS развёрнут локальный маршрутизирующий Squid (`:3129`, закрыт `iptables`, направляет через `195.239.140.59:3128` только `.bitrix24.ru`, `.1c.ru` и `.1cdialog.com`, не затрагивая зарубежные API) и подключён ко всем Docker-сервисам (`n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon`), `crontab` и `1С:УНФ`. Восстановлена работа 1С:Диалог (найдено расхождение `ConfLocation=/opt/1cv8/conf`, добавлены `inetcfg.xml` и `HTTPS_PROXY` в `override.conf`), а для почты `mail.hostland.ru` (`465/587/993/995`) поднят полностью обратимый `hostland-mail-tunnel.service` — все контуры проверены и работают штатно.
 
 ---
 
 ## Выполненные задачи и изменённые файлы
-- **VPS (`109.248.170.181`) — Прокси 1С:УНФ (`8.5.1.1150`):**
-  - Создан `/opt/1cv8/x86_64/8.5.1.1150/conf/inetcfg.xml` (`195.239.140.59:3128`, `bypassOnLocal="true"`, `bypassOnAddresses="127.0.0.1 localhost 10.10.0.* 192.168.*.* 109.248.170.181 *.bitrix24.ru"`), перезапущена служба `srv1cv8-8.5.1.1150.service`.
-- **VPS (`3x-ui`, порт `2053`) — Резервный VLESS-Reality:**
-  - Создан [manage_3xui_vless.py](file:///C:/Codex/projects/server_ops/scripts/manage_3xui_vless.py), выпущены ключи `alexandra` и `irina` (бэкап `x-ui.db.bak_20261203_113121`), порт `2053` проверен (`OK`).
-  - Подготовлена инструкция [VLESS_HAPP_INSTRUCTION.md](file:///C:/Codex/projects/server_ops/VLESS_HAPP_INSTRUCTION.md), всё выгружено в `wlissespanchame370-cyber/n8n_email_ai` (`docs/1c_vpn_ops/`, коммит `66a385a`).
-- **Диагностика `mail.hostland.ru` (`03.12` и `04.12`):**
-  - Внешний IP `109.248.170.181`, порты `25/465/587/993` — `FAIL`, `curl` — таймаут 5 сек, `tracepath` — обрыв после 8-го хопа `185.0.44.135`.
-- **Документация и реестры:**
-  - Обновлены [INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md), [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) (`INC-2026-12-03`) и [SCRIPTS_CATALOG.md](file:///C:/Codex/codex_kb/SCRIPTS_CATALOG.md).
+- **VPS (`109.248.170.181`) — Маршрутизатор Squid (`:3129`):**
+  - Настроен `/etc/squid/squid.conf` (`cache deny all`, `cache_mem 8 MB`, доступ только с `127.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` + правила `iptables`).
+  - Подключены `n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon` (`docker-compose.yml` / `.env` с бэкапами `.bak_20261204`) и `crontab`.
+- **VPS — 1С:Диалог (`1cdialog.com`):**
+  - Скопирован `inetcfg.xml` в фактический `ConfLocation` (`/opt/1cv8/conf/inetcfg.xml`), добавлены `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` в `/etc/systemd/system/srv1cv8-8.5.1.1150.service.d/override.conf`, перезапущена `srv1cv8-8.5.1.1150.service`.
+- **VPS — Почтовый туннель `mail.hostland.ru` (обратимый):**
+  - Развёрнут `hostland-mail-tunnel.service` (`/usr/local/bin/hostland_mail_tunnel.py`, порты `465, 587, 993, 995` на `127.0.0.1` и `172.17.0.1`), привязан `mail.hostland.ru` в `/etc/hosts` (`# hostland-tunnel-temp`) и `extra_hosts` в `n8n`/`n8n-eng`.
+- **Тест `app.run_daily_reactivation` (`--limit 2 --cold-limit 1`):**
+  - IMAP Hostland отработал штатно (зафиксированы отправка и ответ), генерация новых черновиков остановлена суточными лимитами DeepSeek (`50/50`) и Gemini Free Tier (`429`/`400`) на `2026-12-04`.
+- **Документация в репозитории:**
+  - Обновлены [INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md) и [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) (`INC-2026-12-03`).
 
 ---
 
-## Открытые вопросы и следующие шаги
-1. **Таймауты Битрикс24 от VPS (`109.248.170.181`):** диагностировать, почему Битрикс24 сбрасывает запросы от VPS по таймауту (сеть/маршрут/WAF/прокси `inetcfg.xml` или `curl`/Python).
-2. **Почта `mail.hostland.ru`:** дождаться ответа Hostland по трассировке `04.12.2026` либо настроить проброс через РФ-прокси Бориса (`195.239.140.59:3128`).
-3. **Happ (VLESS) у сотрудниц:** подтвердить успешное подключение Александры и Ирины.
+## Lessons Learned
+- В `1С:Предприятие 8.5.1.1150` параметр `ConfLocation=/opt/1cv8/conf` в `conf.cfg` переопределяет каталог настроек: `inetcfg.xml` должен лежать в `/opt/1cv8/conf/`, а для подсистемы 1С:Диалог (`rphost`) дополнительно нужен `HTTPS_PROXY` в systemd `override.conf`.
+- При `docker-compose 1.25.0` директива `host.docker.internal:host-gateway` не поддерживается — для доступа bridge-контейнеров к хостовым сервисам используется шлюз `172.17.0.1`.
 
 ---
 
 ## Промпт для продолжения (в новой сессии)
 ```text
-Продолжаем диагностику сетевой связности VPS 109.248.170.181 (см. .ai/SESSION_SUMMARY.md и codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md). Битрикс24 начал сбрасывать запросы с VPS по таймауту — нужно проверить маршрут, SSL/таймауты до портала Битрикс24 и исключения прокси, а также статус ответа Hostland по mail.hostland.ru. Соблюдай pre-flight дисциплину: сначала read-only диагностика, любые изменения на VPS — только после согласования плана в режиме --dry-run.
+Проверь статус ответа поддержки Hostland по прямому маршруту с VPS 109.248.170.181 до mail.hostland.ru и при необходимости выполни откат hostland-mail-tunnel.service по регламенту codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md, а также проверь квоты LLM для app.run_daily_reactivation. Соблюдай pre-flight дисциплину: сначала read-only диагностика, любые изменения на VPS — только после согласования плана в режиме --dry-run.
 ```

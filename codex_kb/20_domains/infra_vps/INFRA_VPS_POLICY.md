@@ -167,10 +167,16 @@
 4. **Сетевой таймаут и GeoIP-блокировки (KZ VPS):**
    * В `/etc/sysctl.d/99-1c-network.conf` закреплено `net.ipv4.tcp_syn_retries=3` (~15 сек вместо 127 сек), исключая многоминутное зависание `rphost` при сбросе пакетов внешними серверами.
    * При диагностике зависаний 1С обязательно проверять зависшие сокеты `ss -tapn | grep rphost` на статус `SYN-SENT` (известные недоступные из КЗ домены: `oauth.bitrix.info`, `1c-edo.ru`, `npchk.nalog.gov.ru`).
-5. **Прокси платформы 1С на Linux (`inetcfg.xml`):**
-   * В свежих версиях БСП/УНФ под Linux настройка прокси в интерфейсе отсутствует — для работы «Заполнить по ИНН» (`api.orgregister.1c.ru`) используется `/opt/1cv8/x86_64/8.5.1.1150/conf/inetcfg.xml` с `bypassOnLocal="true"` и обязательным исключением локальных сетей и `*.bitrix24.ru` в `bypassOnAddresses`.
+5. **Прокси платформы 1С на Linux (`inetcfg.xml` и `ConfLocation`):**
+   * В `8.5.1.1150` файл `/opt/1cv8/x86_64/8.5.1.1150/conf/conf.cfg` задаёт `ConfLocation=/opt/1cv8/conf`. Поэтому `inetcfg.xml` обязан находиться именно в `/opt/1cv8/conf/inetcfg.xml` (а не только в каталоге версии).
+   * Для работы 1С:Диалог (`1cdialog.com`) и облака `1c.ru` в `/etc/systemd/system/srv1cv8-8.5.1.1150.service.d/override.conf` дополнительно задаются `HTTP_PROXY=http://127.0.0.1:3129`, `HTTPS_PROXY=http://127.0.0.1:3129`, `NO_PROXY=localhost,127.0.0.1,10.10.0.0/16,192.168.0.0/16,109.248.170.181`.
 6. **Резервный канал сотрудников (`3x-ui` VLESS-Reality, `2053/tcp`):**
    * При ТСПУ-троттлинге UDP `51820` (WireGuard) у удалённых сотрудников используется канонический скрипт `projects/server_ops/scripts/manage_3xui_vless.py` (`--dry-run` / `--apply`, автоматический бэкап `x-ui.db`) и инструкция `projects/server_ops/VLESS_HAPP_INSTRUCTION.md`. В клиенте Happ ссылки `vless://` добавляются через `Ctrl+V` / «Вставить из буфера обмена» (не в «URL подписки»).
+7. **Локальный маршрутизатор Squid (`:3129`) и обратимый туннель `mail.hostland.ru`:**
+   * **Squid (`:3129`):** `/etc/squid/squid.conf` (`cache deny all`, `cache_mem 8 MB`, защищён `iptables` от внешнего мира, только `127.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) перенаправляет через `195.239.140.59:3128` исключительно `.bitrix24.ru`, `.1c.ru`, `.1cdialog.com`, оставляя зарубежные API (Gemini, OpenAI, Telegram) на прямом канале VPS. Подключён в `n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon` и `crontab`.
+   * **Почтовый туннель (`hostland-mail-tunnel.service`):** `/usr/local/bin/hostland_mail_tunnel.py` слушает `127.0.0.1` и `172.17.0.1` на портах `465, 587, 993, 995` и пробрасывает TCP через `CONNECT` на `195.239.140.59:3128` (`mail.hostland.ru` привязан в `/etc/hosts` с маркером `# hostland-tunnel-temp` и в `extra_hosts` у `n8n`/`n8n-eng`).
+   * **Откат почтового туннеля (при восстановлении прямого маршрута хостингом):**
+     `systemctl disable --now hostland-mail-tunnel.service && sed -i '/hostland-tunnel-temp/d' /etc/hosts && sed -i '/mail\.hostland\.ru/d' /Storage/docker/n8n/docker-compose.yml /Storage/docker/n8n-eng/docker-compose.yml` и пересоздать `n8n` / `n8n-eng` (`docker-compose up -d`).
 
 
 
