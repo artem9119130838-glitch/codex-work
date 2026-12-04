@@ -26,7 +26,8 @@
 | **15. Инспекции и допсоглашения** | Сепарация рисков, пропорциональный аванс, 2 контейнера по пропускной способности, Deemed Acceptance | 298–387 |
 | **16. Защита импортных B2B-контрактов** | Запрет банковских гарантий на 100%+, пауза срока при оплате, защита от досмотров ФТС/КТС, гарантия в КНР | 388–396 |
 | **17. Стандарт закупщика: DeepSeek, Веерная рассылка и Каденс 12ч** | Ноябрьский регламент 2026: 4–5 задач/день, промпт 5 мин, торг по НМЦК, 12ч WeChat | 398–465 |
-| **18. Золотой стандарт КП и сбора цен** | Манифест #5066: запрет первого КП, DeepSeek-сводка, карточки 1КП=1Поставщик, Aiqicha | 467–550 |
+| **18. Золотой стандарт КП и сбора цен** | Манифест #5066: запрет первого КП, DeepSeek-сводка, карточки 1КП=1Поставщик, Aiqicha | 467–535 |
+| **19. Единая база регламентов логистики КНР (CN/RU)** | Сквозной SOP, стандарты упаковки/карго, 1С:УНФ, FAQ сбоев и RACI | 536–550 |
 
 ---
 
@@ -531,5 +532,17 @@
   1. `count(КП в задаче) == count(созданных поставщиков)` — выявление «потерянных» поставщиков;
   2. Наличие прикрепленного PDF-отчета Aiqicha/Tianyancha в каждой карточке;
   3. Формирование реестра незаполненных поставщиков для авто-дозаполнения или эскалации Азату.
+
+---
+
+## 19. Единая двуязычная база регламентов логистики КНР (CN / RU)
+
+> **Навигатор:** [README_LOGISTICS_REGULATIONS.md](file:///C:/Codex/projects/HR/docs/logistics_unified_regulations/README_LOGISTICS_REGULATIONS.md)  
+> **Матрица расхождений (основание):** [LOGISTICS_GAP_MATRIX.md](file:///C:/Codex/projects/HR/data_dumps/LOGISTICS_GAP_MATRIX.md) (100% покрытие 2 214 инцидентов и 41 регламента)
+
+1. **[L2-LOG-01] Сквозной SOP логистики ВЭД (`CN/RU`):** [SOP_Logistics_End_to_End_CN_RU.md](file:///C:/Codex/projects/HR/docs/logistics_unified_regulations/[L2-LOG-01]_SOP_Logistics_End_to_End_CN_RU.md) — 5 этапов от Карточки отгрузки на фабрике и проверки «Заказа поставщику» в 1С:УНФ до прямых автопарков (Маньчжурия, Хэйхэ, Алашанькоу), таможни и закрытия в Б24.
+2. **[L3-LOG-02] Стандарты упаковки и карго (`CN/RU`):** [Standard_Packing_Inspection_Cargo_CN_RU.md](file:///C:/Codex/projects/HR/docs/logistics_unified_regulations/[L3-LOG-02]_Standard_Packing_Inspection_Cargo_CN_RU.md) — запрет цен «за коробку» (按箱计价), 6 фотоконтролей шильдиков/тары и правило твердой ставки `all-in`.
+3. **[L3-LOG-03] Инструкция по 1С:УНФ (`CN/RU`):** [Manual_1C_UNF_for_Logistics_CN_RU.md](file:///C:/Codex/projects/HR/docs/logistics_unified_regulations/[L3-LOG-03]_Manual_1C_UNF_for_Logistics_CN_RU.md) — цепочка `Заказ поставщику ➔ Приходная накладная ➔ Дополнительные расходы` (НДС 22%).
+4. **[L3-LOG-04] База инцидентов и быстрых решений (`CN/RU`):** [Troubleshooting_and_Incident_FAQ_CN_RU.md](file:///C:/Codex/projects/HR/docs/logistics_unified_regulations/[L3-LOG-04]_Troubleshooting_and_Incident_FAQ_CN_RU.md) — регламент деэскалации, работа в Б24 без VPN и реестр «Список вопросов» (Азат — операционка, Артём — архитектура/финансы).
 
 

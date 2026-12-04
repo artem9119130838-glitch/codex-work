@@ -1,32 +1,32 @@
-# Итоги сессии: Маршрутизация Битрикс24, 1С:Диалог и обратимый почтовый туннель Hostland на VPS (04.12.2026)
+# Итоги сессии: Сборка двуязычной базы регламентов логистики КНР (CN/RU) и техописание для брокера (04.12.2026)
 
 ## Краткий итог (1 абзац)
-В сессии диагностирован и устранён обрыв сетевой связности VPS `109.248.170.181` до российских сервисов (`*.bitrix24.ru`, `1cdialog.com`, `mail.hostland.ru`). На VPS развёрнут локальный маршрутизирующий Squid (`:3129`, закрыт `iptables`, направляет через `195.239.140.59:3128` только `.bitrix24.ru`, `.1c.ru` и `.1cdialog.com`, не затрагивая зарубежные API) и подключён ко всем Docker-сервисам (`n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon`), `crontab` и `1С:УНФ`. Восстановлена работа 1С:Диалог (найдено расхождение `ConfLocation=/opt/1cv8/conf`, добавлены `inetcfg.xml` и `HTTPS_PROXY` в `override.conf`), а для почты `mail.hostland.ru` (`465/587/993/995`) поднят полностью обратимый `hostland-mail-tunnel.service` — все контуры проверены и работают штатно.
+В сессии выполнен полный цикл аудита и нормативного выстраивания логистики китайского офиса (задача Битрикс24 № 3010, шеф-логист Синди / Цянь Ин): собраны батчи из 41 локального регламента и 2 214 практических кейсов из 16 задач и диалогов Битрикс24, построена GAP-матрица расхождений по 5 категориям и сформирован комплект из 5 чистовых двуязычных (CN/RU) регламентов со 100% верифицированным покрытием. Дополнительно по сканам контракта, инвойса № N09/30 и упаковочного листа сформировано техническое описание для таможенного брокера на поставку арендных LED-экранов P2.6 (40 м², 21 кейс, 303 600 CNY). Сессия завершена чистовым обновлением регламентов, каталога скриптов и очисткой временных файлов.
 
 ---
 
 ## Выполненные задачи и изменённые файлы
-- **VPS (`109.248.170.181`) — Маршрутизатор Squid (`:3129`):**
-  - Настроен `/etc/squid/squid.conf` (`cache deny all`, `cache_mem 8 MB`, доступ только с `127.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` + правила `iptables`).
-  - Подключены `n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon` (`docker-compose.yml` / `.env` с бэкапами `.bak_20261204`) и `crontab`.
-- **VPS — 1С:Диалог (`1cdialog.com`):**
-  - Скопирован `inetcfg.xml` в фактический `ConfLocation` (`/opt/1cv8/conf/inetcfg.xml`), добавлены `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` в `/etc/systemd/system/srv1cv8-8.5.1.1150.service.d/override.conf`, перезапущена `srv1cv8-8.5.1.1150.service`.
-- **VPS — Почтовый туннель `mail.hostland.ru` (обратимый):**
-  - Развёрнут `hostland-mail-tunnel.service` (`/usr/local/bin/hostland_mail_tunnel.py`, порты `465, 587, 993, 995` на `127.0.0.1` и `172.17.0.1`), привязан `mail.hostland.ru` в `/etc/hosts` (`# hostland-tunnel-temp`) и `extra_hosts` в `n8n`/`n8n-eng`.
-- **Тест `app.run_daily_reactivation` (`--limit 2 --cold-limit 1`):**
-  - IMAP Hostland отработал штатно (зафиксированы отправка и ответ), генерация новых черновиков остановлена суточными лимитами DeepSeek (`50/50`) и Gemini Free Tier (`429`/`400`) на `2026-12-04`.
-- **Документация в репозитории:**
-  - Обновлены [INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md) и [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) (`INC-2026-12-03`).
+- **Фаза 1 (Сбор батчей логистики):**
+  - Скрипт [harvest_logistics_batch.py](file:///C:/Codex/projects/HR/scripts/harvest_logistics_batch.py) обработал 41 файл с диска D (`batch_existing_rules.json`) и 2 214 кейсов из 16 задач Б24 и 6 личных диалогов (`batch_real_cases.json`).
+- **Фаза 2 (GAP-матрица расхождений):**
+  - Скрипт [build_gap_matrix.py](file:///C:/Codex/projects/HR/scripts/build_gap_matrix.py) сформировал [LOGISTICS_GAP_MATRIX.md](file:///C:/Codex/projects/HR/data_dumps/LOGISTICS_GAP_MATRIX.md): 310 пробелов (`[НЕТ В РЕГЛАМЕНТАХ]`), 31 нарушение (`[ПРОТИВОРЕЧИТ РЕГЛАМЕНТУ]`), 6 устаревших норм, 1 867 частично описанных кейсов.
+- **Фаза 3 (Двуязычные регламенты CN/RU и верификация):**
+  - Сформированы 5 документов в [projects/HR/docs/logistics_unified_regulations/](file:///C:/Codex/projects/HR/docs/logistics_unified_regulations/): `[L2-LOG-01]_SOP_Logistics_End_to_End_CN_RU.md`, `[L3-LOG-02]_Standard_Packing_Inspection_Cargo_CN_RU.md`, `[L3-LOG-03]_Manual_1C_UNF_for_Logistics_CN_RU.md`, `[L3-LOG-04]_Troubleshooting_and_Incident_FAQ_CN_RU.md`, `README_LOGISTICS_REGULATIONS.md`.
+  - Скрипт [verify_regulation_coverage.py](file:///C:/Codex/projects/HR/scripts/verify_regulation_coverage.py) подтвердил 100% покрытие (17/17 требований, 2 214/2 214 инцидентов, формат CN затем RU).
+- **Таможенное техописание для брокера (экраны P2.6):**
+  - Создан и выложен [Техническое_описание.docx](file://///MATEBOOK/Desktop/Лика%20Рабочее/Документы_брокеру_экраны/Техническое_описание.docx) по Контракту № 09/30 и Инвойсу № N09/30 от 30.09.2026 (генератор перенесён в `scripts/archive/generate_tech_description.py`, временные PNG удалены).
+- **Регламенты и каталоги:**
+  - Обновлены [CHINA_SUPPLY_POLICY.md](file:///C:/Codex/codex_kb/20_domains/china_supply/CHINA_SUPPLY_POLICY.md) (раздел 19) и [SCRIPTS_CATALOG.md](file:///C:/Codex/codex_kb/SCRIPTS_CATALOG.md).
 
 ---
 
 ## Lessons Learned
-- В `1С:Предприятие 8.5.1.1150` параметр `ConfLocation=/opt/1cv8/conf` в `conf.cfg` переопределяет каталог настроек: `inetcfg.xml` должен лежать в `/opt/1cv8/conf/`, а для подсистемы 1С:Диалог (`rphost`) дополнительно нужен `HTTPS_PROXY` в systemd `override.conf`.
-- При `docker-compose 1.25.0` директива `host.docker.internal:host-gateway` не поддерживается — для доступа bridge-контейнеров к хостовым сервисам используется шлюз `172.17.0.1`.
+- При парсинге `.docx` на Windows часть файлов с расширением `.docx` фактически являются HTML-экспортами — в `harvest_logistics_batch.py` добавлен фолбэк чтения HTML/UTF-8.
+- При работе со сканированными PDF (подписанные инвойс и контракт без текстового слоя) извлечение страниц в изображения с визуальным чтением обеспечивает 100% точность реквизитов, но временные PNG необходимо удалять до закрытия сессии.
 
 ---
 
 ## Промпт для продолжения (в новой сессии)
 ```text
-Проверь статус ответа поддержки Hostland по прямому маршруту с VPS 109.248.170.181 до mail.hostland.ru и при необходимости выполни откат hostland-mail-tunnel.service по регламенту codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md, а также проверь квоты LLM для app.run_daily_reactivation. Соблюдай pre-flight дисциплину: сначала read-only диагностика, любые изменения на VPS — только после согласования плана в режиме --dry-run.
+Продолжи внедрение регламентов логистики КНР и контроль задачи Битрикс24 № 3010 (шеф-логист Синди / Цянь Ин) на основе базы projects/HR/docs/logistics_unified_regulations/README_LOGISTICS_REGULATIONS.md и раздела 19 codex_kb/20_domains/china_supply/CHINA_SUPPLY_POLICY.md. Проведи входной аудит и перед любыми изменениями в Битрикс24 выведи план действий и черновики сообщений в режиме --dry-run.
 ```

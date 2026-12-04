@@ -117,6 +117,9 @@
 | **Расширенный** | `scratch_check_specific.py` | `projects/HR/scratch_check_specific.py` | Автоматизация рабочего процесса. | 0 |
 | **Расширенный** | `scratch_filter_notes.py` | `projects/HR/scratch_filter_notes.py` | Автоматизация рабочего процесса. | 1 |
 | **Боевой / Аудит SLA** | `audit_group14_compliance.py` | `projects/HR/scripts/audit_group14_compliance.py` | Аппаратный аудит задач снабжения КНР (Группа 14) на соблюдение регламентов SLA: проверка двуязычных названий RU/CN, наличия дедлайнов и вложений ТЗ (`--limit 50`, сохранение в MD). | 0 |
+| **Боевой / Логистика КНР** | `harvest_logistics_batch.py` | `projects/HR/scripts/harvest_logistics_batch.py` | Сбор и каталогизация батчей логистики (Фаза 1): 41 регламент с диска D в `batch_existing_rules.json` и 16 задач Б24 + диалоги в `batch_real_cases.json`. | 0 |
+| **Боевой / Логистика КНР** | `build_gap_matrix.py` | `projects/HR/scripts/build_gap_matrix.py` | Построение GAP-матрицы расхождений логистики (Фаза 2): классификация инцидентов по 5 категориям и 4 статусам в `LOGISTICS_GAP_MATRIX.md`. | 0 |
+| **Боевой / Логистика КНР** | `verify_regulation_coverage.py` | `projects/HR/scripts/verify_regulation_coverage.py` | Верификация 100% покрытия GAP-матрицы и двуязычного формата (CN/RU) в `projects/HR/docs/logistics_unified_regulations/`. | 0 |
 
 ---
 
