@@ -336,3 +336,22 @@
 6. **Russian VAT 22% Invariant (Ставка НДС 22%):**
    - Во всех расчетах калькуляторов растаможки, доставки оборудования и КП ставка НДС в РФ с 01.01.2026 составляет **СТРОГО 22%** (не 20%!).
 
+
+---
+
+## 14. Статус Спринта 2 (завершен 03.12.2026) и постановка Спринта 3
+
+### Завершено в Спринте 2 (Ликвидация каннибализации):
+1. **301-склейка дублей блога:** `cheeper-shipping-china`, `kak-nachat-biznes-s-kitaem-chast-1`, `how-much-shipping-cost` отдают `301` на флагманские статьи ([redirects_cannibalization_2026.csv](file:///C:/Codex/projects/SEO/redirects_cannibalization_2026.csv)).
+2. **B2B Callout и разведение интентов (WP REST API):** обновлены 3 статьи-лидера (`8707`, `7704`, `4772`), лог в [ONPAGE_IMPLEMENTATION_DIFF_LOG.md](file:///C:/Codex/projects/SEO/ONPAGE_IMPLEMENTATION_DIFF_LOG.md).
+3. **Разведение пары ВЭД (Yoast Meta):** обновлены Title/Description для `/autsorsing-ved/` (`ID 619`) и `/ved-s-kitaem/` (`ID 122`) без правки ACF/верстки; проверено наличие перекрестных ссылок в `<main>` и 11 ссылок на печи на `/equipment-from-china/`.
+
+### Задачи Спринта 3 (Следующий этап):
+1. **Внедрение B2B Callout-блоков в топ-6 статей блога без виджетов** (по данным `export_gwt_keywords.csv`):
+   - `torgovye-ploshadki-kitaya` ➔ `/poisk-i-podbor-postavshika/`
+   - `rasschitat-dostavku-iz-kitaya` ➔ `/dostavka-is-kitaya/`
+   - `belaya-dostavka-iz-kitaya` ➔ `/belaya-dostavka-iz-kitaya/`
+   - `vat-refund-china` ➔ `/autsorsing-ved/`
+   - `konsolidacziya-sbornyh-gruzov-iz-kitaya` ➔ `/dostavka-is-kitaya/`
+   - `import-of-batteries` ➔ `/goods-check-china/`
+2. **Медиабиблиотека WP:** заменить `alt="Параллельный импорт в обход санкций"` у иконки `24/01/4.svg` на главной странице.

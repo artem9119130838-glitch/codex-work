@@ -1,34 +1,23 @@
-# Итоги сессии: Стабилизация конвейера реанимации 1С (01.12) и сетевой/почтовый обход блокировок VPS в Казахстане (04.12.2026)
+# Сводка SEO-сессии Longwang.ru (закрыта 2026-12-04)
 
-## Краткий итог (1 абзац)
-В ходе работ устранены системные сбои конвейера `lead_reactivation` (скрытый `HTTP 400` в 1С OData, отрыв `app/run_daily_reactivation.py` от `OnecEventsService`, заглушки `'Контактное лицо'`, битые темы `Re:`/`...для`, неверная атрибуция цитат, мертвый код шагов 2–6 и аудит перерасхода токенов `llm_usage_logs`), после чего изменения задеплоены в `onec_sync_daemon` с генерацией 11 валидных черновиков. Параллельно в контуре VPS `109.248.170.181` (Казахстан) диагностирована и устранена остановка работающих движков (`n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon`, `1С:Диалог`), вызванная блокировкой доступа с казахстанского IP к `mail.hostland.ru`, `*.bitrix24.ru` и `1cdialog.com`: развёрнут маршрутизатор Squid (`:3129`), исправлен `ConfLocation=/opt/1cv8/conf` для `1С:Диалог` и поднят обратимый туннель `hostland-mail-tunnel.service`.
-
----
-
-## Выполненные задачи и изменённые файлы
-
-1. **Конвейер реанимации `lead_reactivation` (01.12.2026, коммит `801d920` + [LEAD_REACTIVATION_POLICY.md](file:///C:/Codex/projects/lead_reactivation/LEAD_REACTIVATION_POLICY.md)):**
-   - [onec_events_service.py](file:///C:/Codex/projects/lead_reactivation/app/services/onec_events_service.py): убраны `eq true` и `params=` из `$filter=substringof(...)` (устранен `HTTP 400`), добавлены сортировка в Python, фильтрация ролей/B2C (`classify_correspondence`), разграничение направлений по `ВходящееИсходящееСобытие` и `Document_МассоваяРассылка`, а также единая `extract_best_historical_quote()`.
-   - [email_composer.py](file:///C:/Codex/projects/lead_reactivation/app/services/email_composer.py) и [llm_service.py](file:///C:/Codex/projects/lead_reactivation/app/services/llm_service.py): разделены входящие/исходящие блоки в `resolve_client_name()`, добавлены нормализация омоглифов, разбор латиницы и локальной части email, исправлены `clean_company_name()` и `format_b2b_subject(..., is_cold=...)`, внедрен `validate_draft_before_save()` (Pre-Draft Guard) и удален сломанный импорт из `scripts.test_pilot_reactivation`.
-   - [run_daily_reactivation.py](file:///C:/Codex/projects/lead_reactivation/app/run_daily_reactivation.py) и [ingest_1c_cold_leads.py](file:///C:/Codex/projects/lead_reactivation/scripts/ingest_1c_cold_leads.py): встроена проверка `OnecEventsService` в боевой пайплайн, исправлен отступ шагов 2–6 (ранее недостижимых после `continue`), убрана заглушка `'Контактное лицо'`, удален дубликат `scripts/run_daily_reactivation.py`.
-   - Задеплоено в `onec_sync_daemon:/app/`, сгенерировано и проверено 11 черновиков с PDF-вложением и `In-Reply-To`; в `llm_usage_logs` выявлен перерасход токенов из-за ошибок `gemini-3.5-flash` и ежечасного `run_summaries_batch`.
-
-2. **VPS (`109.248.170.181`, Казахстан) — Восстановление связности движков и почты Hostland (03–04.12.2026, коммиты `ac8cfb4`, `7e7532c`):**
-   - **Маршрутизатор Squid (`:3129`):** настроен `/etc/squid/squid.conf` (`cache deny all`, доступ только с локальных и Docker-подсетей + `iptables`), направляющий `.bitrix24.ru`, `.1c.ru` и `.1cdialog.com` через `195.239.140.59:3128` и подключенный к `n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon`, `crontab` и `1С:УНФ`.
-   - **1С:Диалог (`1cdialog.com`):** скопирован `inetcfg.xml` в `/opt/1cv8/conf/`, добавлен `HTTPS_PROXY` в `systemd` `override.conf`, перезапущена `srv1cv8-8.5.1.1150.service`.
-   - **Обратимый почтовый туннель `mail.hostland.ru`:** развёрнут `hostland-mail-tunnel.service` (`465, 587, 993, 995` на `127.0.0.1` и `172.17.0.1`), прописан `mail.hostland.ru` в `/etc/hosts` и `extra_hosts` контейнеров `n8n`/`n8n-eng`.
-   - Зафиксировано в [INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md) и [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) (`INC-2026-12-03`).
+## Итог сессии (1 абзац)
+В ходе сессии подготовлено B2B-ТЗ для отзывов на Яндекс.Картах (Advego) и выполнен второй спринт по ликвидации поисковой каннибализации на `longwang.ru`: проведен анализ 502 запросов GSC (`34` запроса с конкуренцией), склеены `301`-редиректами 3 дубля статей блога, через WP REST API обновлены 3 ключевые информационные статьи (`8707`, `7704`, `4772`) с врезкой B2B Callout-блоков и перелинковкой на калькулятор и хабы, разведены мета-теги Yoast SEO у пары ВЭД (`619` и `122`), проверены перекрестные ссылки и отобраны 6 следующих статей для Спринта 3.
 
 ---
 
-## Lessons Learned
-- В 1С OData конструкция `substringof('...', СписокУчастников)` должна передаваться напрямую в URL **без `eq true` и без URL-кодирования `params=`**, иначе парсер 1С возвращает `HTTP 400`, а тихая проверка `if r.status_code == 200:` маскирует отказ.
-- Блокировка почтового провайдера (`mail.hostland.ru`) по GeoIP Казахстана на VPS полностью останавливает все почтовые и CRM-движки: в таких случаях используется обратимый локальный туннель `hostland-mail-tunnel.service` (с доступом Docker через шлюз `172.17.0.1`) до ответа поддержки провайдера.
-- В `1С:Предприятие 8.5.1.1150` фактический `ConfLocation=/opt/1cv8/conf` переопределяет каталог настроек (`inetcfg.xml`), а для `1С:Диалог` требуется явный `HTTPS_PROXY` в `override.conf`.
+## Выполненные работы и измененные файлы
+- **План каннибализации и точечных правок:** [CANNIBALIZATION_AND_STRUCTURE_ACTION_PLAN.md](file:///C:/Codex/projects/SEO/docs/audit/CANNIBALIZATION_AND_STRUCTURE_ACTION_PLAN.md), [CANNIBALIZATION_TARGETED_EDITS.md](file:///C:/Codex/projects/SEO/docs/content/CANNIBALIZATION_TARGETED_EDITS.md).
+- **Редиректы дублей:** [redirects_cannibalization_2026.csv](file:///C:/Codex/projects/SEO/redirects_cannibalization_2026.csv) (на боевом сайте 3 дубля уже отдают `301`).
+- **Обновление 3 статей в WordPress (Спринт 2):** посты `8707` (`kak-kupit-oborudovanie-kitay`), `7704` (`aviadostavka-gruzov-iz-kitaya`), `4772` (`payment-methods-china`) — зафиксировано в [ONPAGE_IMPLEMENTATION_DIFF_LOG.md](file:///C:/Codex/projects/SEO/ONPAGE_IMPLEMENTATION_DIFF_LOG.md).
+- **Разведение пары ВЭД (Yoast Meta):** страницы `619` (`autsorsing-ved`) и `122` (`ved-s-kitaem`) обновлены через [update_ved_yoast_meta.py](file:///C:/Codex/projects/SEO/scripts/update_ved_yoast_meta.py).
+- **Скрипты и регламент:** добавлены [analyze_cannibalization.py](file:///C:/Codex/projects/SEO/scripts/analyze_cannibalization.py) и [check_sprint3_candidates.py](file:///C:/Codex/projects/SEO/scripts/check_sprint3_candidates.py); временные скрипты перенесены в `projects/SEO/scripts/archive/`; обновлен [SEO_STRATEGIC_PLAN_2026.md](file:///C:/Codex/projects/SEO/docs/SEO_STRATEGIC_PLAN_2026.md).
+
+## Выявленные факты и ограничения
+- **ACF-шаблоны:** коммерческие хабы (`619`, `122`, `1351`, `9037`) собраны на ACF (`content.raw` пустой, `acf: []` в REST API), поэтому без риска для верстки меняются только Yoast Title/Description.
+- **Проверка структуры:** на `/equipment-from-china/` уже есть 11 ссылок на термооборудование и 10 печей; на `/international/import-v-kitaj/` и `/projects/manufacturer-search-audit-china/` ссылки на старые редиректы уже очищены.
+- **Главная страница:** в FAQPage JSON-LD «в обход санкций» отсутствует; осталась 1 строка в `alt` иконки `24/01/4.svg`.
 
 ---
 
-## Промпт для продолжения (в новой сессии)
-```text
-Проверь статус ответа поддержки Hostland по прямому маршруту с VPS 109.248.170.181 до mail.hostland.ru и при снятии блокировки выполни откат hostland-mail-tunnel.service по регламенту codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md. Также проверь суточные квоты LLM и оптимизацию расхода токенов (ошибки gemini-3.5-flash и частоту run_summaries_batch) для app.run_daily_reactivation согласно LEAD_REACTIVATION_POLICY.md. Соблюдай pre-flight дисциплину: сначала read-only диагностика, любые изменения на VPS — только после согласования плана в режиме --dry-run.
-```
+## Промпт продолжения для следующей сессии
+> Продолжаем SEO-оптимизацию `longwang.ru`: Спринт 3 по регламенту [SEO_STRATEGIC_PLAN_2026.md](file:///C:/Codex/projects/SEO/docs/SEO_STRATEGIC_PLAN_2026.md) (раздел 14) — внедрение B2B Callout-блоков и перелинковки на хабы в 6 отобранных статей блога (`torgovye-ploshadki-kitaya`, `rasschitat-dostavku-iz-kitaya`, `belaya-dostavka-iz-kitaya`, `vat-refund-china`, `konsolidacziya-sbornyh-gruzov-iz-kitaya`, `import-of-batteries`). Соблюдай pre-flight дисциплину контура, сначала проверь наличие блоков на живых страницах и выведи `--dry-run` дифф перед записью в WordPress.
