@@ -51,6 +51,7 @@
 | `2026-10-23_process_b24_inbound_leads_v18_before_decimal_qty_and_multi_item_4part_naming.py` | 23.10.2026 | `process_b24_inbound_leads.py` | **Снимок v18.0 перед исправлением парсинга дробных количеств 1С (1,000 шт -> 1), добавлением Cummins/категорий в парсер и формированием канонической 4-составной маски сделки/задачи для multi-item RFQ**. |
 | `2026-10-17_process_b24_inbound_leads_v17_before_onec_comment_and_tomorrow_deadline.py` | 17.10.2026 | `process_b24_inbound_leads.py` | **Снимок v17.0 перед исправлением UnboundLocalError onec_comment_str в dry-run Ветки А и добавлением флага --deadline-tomorrow**: инициализация сводки комментариев 1С до ветвления dry-run, поддержка явного дедлайна на завтра (включая выходные). |
 | `2026-10-20_sync_b24_to_novofon_v1_before_safe_merge_and_second_name_protect.py` | 20.10.2026 | `sync_b24_to_novofon.py` | **Снимок v1.0 перед внедрением Safe Merge телефонных номеров, защиты отчеств B24 и безопасного добавления телефонов**: перезапись в Новофон передавала только номера из Б24 (риск потери номеров Новофон), отчество в Б24 затиралось при добавлении доб., прямое обновление телефонов Б24 могло затереть старые номера. |
+| `2026-12-01_process_b24_inbound_leads_v19_before_no_new_counterparty_guard.py` | 01.12.2026 | `process_b24_inbound_leads.py` | **Снимок v19.0 перед внедрением 1C No-New-Counterparty Guard**: добавлена пре-флайт проверка запрета `POST Catalog_Контрагенты` в 1С:УНФ. |
 
 ---
 

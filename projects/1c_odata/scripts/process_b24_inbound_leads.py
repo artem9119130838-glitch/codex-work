@@ -4339,6 +4339,12 @@ def verify_script_invariants():
     if "substringof" not in cp_src or "substringof" not in ld_src:
         errors.append("check_1c_counterparty / check_1c_lead: substringof fallback missing")
 
+    # 5. Запрет создания контрагентов в 1С (1C No-New-Counterparty Guard)
+    with open(__file__, "r", encoding="utf-8") as self_f:
+        self_code = self_f.read()
+    if re.search(r'requests\.post\([^)]*Catalog_Контрагенты', self_code):
+        errors.append("1C No-New-Counterparty Guard: POST Catalog_Контрагенты is strictly forbidden!")
+
     if errors:
         print("\n" + "!" * 80)
         print("[CRITICAL INVARIANT VIOLATION] Нарушены обязательные архитектурные инварианты:")
@@ -4354,6 +4360,7 @@ def verify_script_invariants():
     print("    ✓ Triple Activity Binding: Сделка(2) + Контакт(3) + Компания(4)")
     print("    ✓ 1C Substring Matching: fallback substringof для поиска контрагентов/лидов")
     print("    ✓ Zero-Subject Pollution: чистые артикулы из вложений без тем писем")
+    print("    ✓ 1C No-New-Counterparty Guard: создание новых контрагентов в 1С заблокировано")
     print("=" * 80 + "\n")
 
 def main():
