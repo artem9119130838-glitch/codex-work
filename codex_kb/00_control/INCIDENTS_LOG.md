@@ -34,6 +34,7 @@
 | **INC-2026-12-01-02** | 01.12.2026 | Несанкционированное создание контрагента в 1С:УНФ (`POST Catalog_Контрагенты`) при обработке лида #19504 |
 | **INC-2026-12-01-03** | 01.12.2026 | GeoIP-блокировка Gemini с казахского VPS `109.248.170.181` (`AS203087`) и расширение `domain-list5` Keenetic |
 | **INC-2026-12-03** | 03–04.12.2026 | Обрыв маршрута с VPS `109.248.170.181` до `mail.hostland.ru`, `*.bitrix24.ru` и `1cdialog.com` (решено через Squid `:3129` и `hostland-mail-tunnel`) |
+| **INC-2026-12-04** | 04.12.2026 | Ложный алерт Битрикс24 от `secret_leak_scanner.py` на бэкап БД `3x-ui` (`/Storage/docker/3x-ui/db/x-ui.db.bak_*`) |
 
 ---
 
@@ -625,6 +626,17 @@
   2. Выявлен аналогичный обрыв маршрута с VPS до `*.bitrix24.ru` (после 8-го хопа `185.0.12.223`) и `1cdialog.com` (таймаут), а также отсутствие `inetcfg.xml` в реальном `ConfLocation=/opt/1cv8/conf/`.
   3. На VPS развёрнут локальный маршрутизирующий **Squid (`:3129`)** с `iptables`-защитой (через `195.239.140.59:3128` только `.bitrix24.ru`, `.1c.ru`, `.1cdialog.com`; остальной трафик напрямую) и подключены `n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon`, `crontab` и 1С (`override.conf` + `/opt/1cv8/conf/inetcfg.xml`).
   4. На прокси `195.239.140.59:3128` открыты почтовые порты `465, 587, 993, 995` для `109.248.170.181`, а на VPS поднят обратимый туннель `hostland-mail-tunnel.service` (`/usr/local/bin/hostland_mail_tunnel.py`, `127.0.0.1` + `172.17.0.1`, с привязкой `mail.hostland.ru` в `/etc/hosts` и `extra_hosts` в `n8n`/`n8n-eng`). Валидность TLS `*.hostland.ru` и работа IMAP/SMTP/1С:Диалог/Битрикс24 подтверждены.
+
+---
+
+## 37. Инцидент INC-2026-12-04: Ложный алерт Битрикс24 на бэкап базы `3x-ui` (`secret_leak_scanner.py`)
+
+* **Дата и контекст:** 4 декабря 2026 г. (ночной cron `/etc/cron.d/codex_secret_leak_scanner` в 03:00 MSK на VPS `109.248.170.181`).
+* **Симптом:** В Битрикс24 пришло системное уведомление `Plaintext Password Assignment` с фрагментом `"password": "gmmqdsr3pbmscvq5"` из `/Storage/docker/3x-ui/db/x-ui.db.bak_20261203_113121:45` и шаблонным текстом о блокировке коммита/пуша.
+* **Первопричина:** Каталоги `/Storage`, `/Storage/docker` и `/Storage/docker/3x-ui` не являются Git-репозиториями (утечки в Git нет), а файл является локальной копией SQLite-базы панели `3x-ui`. В `is_ignored()` в [secret_leak_scanner.py](file:///C:/Codex/scripts/secret_leak_scanner.py) было исключено только расширение `.db`, но не файлы бэкапов вида `*.db.bak_*`.
+* **Принятые меры:**
+  1. В `is_ignored()` скрипта [secret_leak_scanner.py](file:///C:/Codex/scripts/secret_leak_scanner.py) добавлено исключение файлов бэкапов БД (`*.db.bak*`, `*.bak_*`, `*.bak`).
+  2. Обновлённый скрипт синхронизирован на VPS в `/Storage/scripts/secret_leak_scanner.py`.
 
 
 

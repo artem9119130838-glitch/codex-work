@@ -63,7 +63,8 @@ IGNORE_DIRS = {
 }
 
 def is_ignored(path: Path) -> bool:
-    if path.suffix.lower() in IGNORE_EXTENSIONS:
+    name_lower = path.name.lower()
+    if path.suffix.lower() in IGNORE_EXTENSIONS or ".db.bak" in name_lower or ".bak_" in name_lower or name_lower.endswith(".bak"):
         return True
     for part in path.parts:
         if part in IGNORE_DIRS or part.startswith("unpacked"):
