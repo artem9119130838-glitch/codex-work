@@ -33,4 +33,5 @@
 - **Гастро-гид:** В каждом регионе заранее фиксируются аутентичные локальные блюда и напитки, которые стоит попробовать именно там.
 
 ## 5. Активные субманифесты
-- **Шри-Ланка (12 ночей, 7–19 декабря 2026):** [SRI_LANKA_2026_SUBMANIFEST.md](file:///C:/Codex/codex_kb/20_domains/travel/SRI_LANKA_2026_SUBMANIFEST.md)
+- **Шри-Ланка (13 ночей, 7–20 декабря 2026):** [SRI_LANKA_2026_SUBMANIFEST.md](file:///C:/Codex/codex_kb/20_domains/travel/SRI_LANKA_2026_SUBMANIFEST.md)
+- **Мальдивы (10 ночей, 20–30 декабря 2026):** [MALDIVES_2026_SUBMANIFEST.md](file:///C:/Codex/codex_kb/20_domains/travel/MALDIVES_2026_SUBMANIFEST.md)
