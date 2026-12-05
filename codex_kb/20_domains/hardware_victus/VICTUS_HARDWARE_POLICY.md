@@ -114,22 +114,19 @@
 
 ### 2. Регламент обхода геоблокировок Xbox и авторизации игр (Conan Exiles / FLS)
 - **Симптом 0x80a40401 («Служба недоступна в вашем регионе»):**
-  - Блокировка серверов авторизации Microsoft Azure для IP из РФ.
-  - *Решение на дачном Keenetic Omni II:* в CLI роутера добавлены статические DNS-записи обхода:
-    - `ip host xsts.auth.xboxlive.com 178.22.122.100`
-    - `ip host user.auth.xboxlive.com 178.22.122.100`
-    - `ip host title.auth.xboxlive.com 178.22.122.100`
-    - `ip host device.auth.xboxlive.com 178.22.122.100`
-- **Симптом 0x80832003 («Сбой службы... облачные сохранения и лицензии»):**
-  - Блокировка серверов лицензирования и хранилища сейвов Azure.
-  - *Решение на Keenetic Omni II:*
-    - `ip host licensing.xboxlive.com 178.22.122.100`
-    - `ip host titlestorage.xboxlive.com 178.22.122.100`
-    - `ip host eds.xboxlive.com 178.22.122.100`
-    - Добавлены апстрим DNS: `1.1.1.1` (Cloudflare) и `77.88.8.8` (Яндекс) взамен сбойных DNS провайдера `193.169.110.60`.
+  - Блокировка серверов авторизации Microsoft Azure для IP из РФ + **DNS Hijacking** дачного провайдера (перехват внешнего UDP/53).
+  - *Актуальное решение на дачном Keenetic Omni II (обновлено 31.10.2026):*
+    - **Удалены 7 устаревших записей** на перегруженный иранский узел `178.22.122.100` (`xsts.auth`, `user.auth`, `title.auth`, `device.auth`, `licensing`, `titlestorage`, `eds`), так как подмена `licensing`/`titlestorage`/`eds` ломала загрузку лицензий и профиля.
+    - В CLI роутера оставлена **строго одна запись** для узла проверки региона (работает локально через `192.168.1.1:53`, провайдерский DNS-перехват бессилен, скорость скачивания игр и всего дома не режется):
+      - `ip host xsts.auth.xboxlive.com 164.90.228.248`
+      - `system configuration save`
+    - На самом Xbox: Параметры DNS ➔ **«Автоматически»** + полная перезагрузка консоли.
+- **Запреты по дачному Keenetic Omni II и VPS (31.10.2026):**
+  - **Запрет перепрошивки Omni II на Padavan/WireGuard:** заводской загрузчик (NDMS v2.08) требует TFTP + Reset, объем Flash всего **8 МБ** (высокий риск Hard Brick на даче без программатора), а CPU MediaTek MT7620N (580 МГц, 1 ядро) без аппаратного шифрования даст потолок WireGuard **15–20 Мбит/с** при 100% нагрузке.
+  - **Запрет перехвата порта 443 на VPS `109.248.170.181` под Xbox SmartDNS:** порт `443` занят боевым `apache2` (публикация 1С:УНФ и OData API).
 - **Симптом FLS («Ошибка авторизации Funcom Live Services» в Conan Exiles):**
   - Игра принудительно опрашивает серверы Amazon AWS / PlayFab напрямую по IP. В РФ пулы IP заблокированы ТСПУ/РКН.
-  - *Архитектурное решение:* Полное сквозное туннелирование трафика приставки через VPN Казахстана.
+  - *Архитектурное решение:* Полное сквозное туннелирование трафика приставки через VPN Казахстана (либо через новый роутер `Cudy WR1300` с `VPN Policy`).
 
 ### 3. Регламент кабельного моста Windows ICS (Ноутбук ➔ Xbox)
 1. **На ноутбуке (Victus или HP):**
@@ -196,10 +193,29 @@
 3. **Решение:** На Keenetic `8.8.8.8` заменён на `77.88.8.8` (`system configuration save`). Ярлыки Antigravity возвращены на штатный `Antigravity.exe` (без `launch_proxy.vbs`). Для восстановления заполнения по ИНН в 1С:УНФ требуется российский HTTP/HTTPS-прокси в настройках «Доступ к Интернет-сервисам».
 4. **Стабильность Wi-Fi 5 ГГц на OnePlus 15:** На Keenetic Hero 4G радиомодуль `WifiMaster1` (5 ГГц) переключён с DFS-канала `56` на не-DFS канал `36` (`system configuration save`), на OnePlus отключена рандомизация MAC («MAC-адрес устройства»).
 
+### Триада системных сбоев Huawei MateBook 14 (30.11.2026): `HW_OSDServer`, `explorer.exe`, Intel AX211 `5010` и Win+X PowerShell
+1. **Симптомы:**
+   - Постоянные микрофризы и спам в журнале `System` (410+ перезапусков подряд с интервалом 1 сек): `Service Control Manager 7031: The HW OSD Service service terminated unexpectedly`.
+   - Ошибка при выключении Windows 11: `explorer.exe — Инструкция по адресу ... обратилась к памяти ... Память не может быть written`.
+   - Периодические отвалы Wi-Fi с ошибкой в `System`: `Netwtw14 (Event ID 5010): Intel(R) Wi-Fi 6E AX211 160MHz : The network adapter has returned an invalid value to the driver`.
+   - WireGuard не запускается или запускается без трафика; при этом пункт «Windows PowerShell (администратор)» в меню Пуск / Win+X не реагирует на клик.
+2. **Первопричины:**
+   - Падающий сервис `HW_OSDServer` (`C:\Windows\system32\RPC\OSD\osdservice.exe` из Huawei PC Manager `14.0.7.260`).
+   - Конфликт «Быстрого запуска» Windows 11 (`HiberbootEnabled = 1`) с модификатором Проводника `StartAllBack 3.9.20` и падающими фоновыми хуками при выгрузке сеанса.
+   - Энергосбережение `MIMO Авто SMPS` и несовместимость режима `802.11ax` драйвера Intel AX211 (`24.20.2.1`) со старыми точками доступа `802.11n` (Keenetic Omni II).
+   - Служба `HappService` (`Running/Automatic`) конфликтовала за Wintun с `WireGuardManager`, плюс в старом профиле WireGuard стоял `MTU = 1420`.
+   - В Windows 11 меню Win+X при установленном `StartAllBack 3.9.20` и отсутствующем `Windows Terminal` (`wt.exe`) теряет реакцию на ярлыки `WinX\Group3`.
+3. **Архитектурное решение и канонический скрипт:**
+   - Создан автономный Pure-ASCII UAC-скрипт [scripts/fix_matebook_health.bat](file:///C:/Codex/scripts/fix_matebook_health.bat) (+ [fix_matebook_health.ps1](file:///C:/Codex/scripts/fix_matebook_health.ps1)): отключает `HW_OSDServer` (`Disabled`), переводит `HappService` в `Manual`, отключает лишние VPN-адаптеры (`OpenVPN`/`TAP`/`vgate0`), переводит Intel AX211 в `MIMOPowerSaveMode = 3 (Нет SMPS)` + `SelectiveSuspend = Disabled`, отключает Быстрый запуск (`HiberbootEnabled = 0`) и чистит `C:\Windows\Temp`.
+   - При сохранении `Netwtw14 5010` после перезагрузки — переключить режим адаптера AX211 с `802.11ax` на `802.11ac` и отключить `U-APSD`.
+   - Запуск PowerShell (администратор) в обход сломанного Win+X: **`Win + R` ➔ `powershell` ➔ `Ctrl + Shift + Enter`**.
+   - На диске `C:\` удалены рудименты `C:\Codex_Personal` и `C:\codex_home` (1,11 ГБ, копия на `E:\Mirror_E_Home\codex_home`); в 12 конфигах/скиллах `.gemini` исправлены пути `Артем` ➔ `Artem` и `Codex_Personal` ➔ `Codex`.
+
 ---
 
 ## 9. Канонический бэкап FreeFileSync и подбор роутеров под VPS/VPN
 - **Каноническая выгрузка Victus ➔ Внешний диск (`E:\Mirror_E_Home`):** Актуальный профиль в режиме `Update` на **26 пар** — [1_Victus_to_External.ffs_gui](file:///E:/Mirror_E_Home/1_Victus_to_External.ffs_gui) (зеркало в `D:\Save\Victus_to_External.ffs_gui`). Включает `C:\Codex`, `D:\SOFT E`, `D:\Save`, `D:\Документы Victus`, `D:\Soft`, `D:\server-backups`, `Desktop`, `Documents`, `Downloads`, `.gemini`, `.ssh`, `1C\1CEStart` и 14 профилей `AppData`. Профиль `E:\Mirror_E_Home\2_External_to_Victus.ffs_gui` содержит устаревшие пути до консолидации 29.09.2026 и не должен использоваться без правки.
+- **Каноническое развертывание Внешний диск ➔ MateBook (`E:\Mirror_E_Home\2_External_to_MateBook.ffs_gui`, выверен 31.10.2026):** **21 активная пара** (режим `Update`). Пути диска `D:\` приведены к фактической структуре MateBook (`SOFT` ➔ `D:\Дистрибутивы`, `SAVE` ➔ `D:\Save E`, `Документы` ➔ `D:\Документы Sync E`, `SOFT_D` ➔ `D:\Soft`); пары `Codex_Work` (синхронизируется строго через Git) и `server-backups` (не нужны на MateBook) исключены. Архивы и файлы вне Git читаются напрямую с диска `E:\Mirror_E_Home` (*External Drive Extension Invariant*).
 - **Аудит бюджетных роутеров под VPS (`109.248.170.181`, активны WireGuard `51820`, OpenVPN `1194`, VLESS `2053`; L2TP/PPTP не активны):**
   1. Всегда различать базовые и `Pro`/`v2.0` ревизии (например, `Tenda TX12 [2x LAN]` vs `TX12 Pro v2.0 [3x LAN]` — поисковики их смешивают).
   2. Модели **без** поддержки активных каналов VPS / OpenWrt (только PPTP/L2TP): `Huawei AX1 Plus`, `Xiaomi Mesh AC1200 (RD13)`, `Netis N3`, `Digma DWR-AC1202` (2 МБ Flash), `Mercusys AC12 V2`.
