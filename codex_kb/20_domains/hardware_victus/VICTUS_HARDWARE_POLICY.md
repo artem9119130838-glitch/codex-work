@@ -211,6 +211,12 @@
    - Запуск PowerShell (администратор) в обход сломанного Win+X: **`Win + R` ➔ `powershell` ➔ `Ctrl + Shift + Enter`**.
    - На диске `C:\` удалены рудименты `C:\Codex_Personal` и `C:\codex_home` (1,11 ГБ, копия на `E:\Mirror_E_Home\codex_home`); в 12 конфигах/скиллах `.gemini` исправлены пути `Артем` ➔ `Artem` и `Codex_Personal` ➔ `Codex`.
 
+### Апдейт MateBook / Windows 11 Enterprise LTSC `26100` (05.12.2026)
+- **Win+X и PowerShell (администратор):** установлен `Microsoft.WindowsTerminal` (`1.25.3131.0`) через `-s winget`, перезапущен `explorer.exe`; на ярлыке `Windows PowerShell.lnk` в меню «Пуск» включён флаг `RunAsAdmin: True`.
+- **Wi-Fi AX211 (`Netwtw14 5010`):** дополнительно прописан `PnPCapabilities = 24` (запрет отключения питания адаптера), отключены `6 ГГц` (`Is6GhzBandSupported = 0`) и объединение пакетов (`*PacketCoalescing = 0`).
+- **Целостность и Store в LTSC:** `sfc /scannow` нарушений целостности не выявил (`DISM /CheckHealth` показывает состояние LTSC-образа). Источник `winget -s msstore` в данной сборке зависает — использовать `-s winget`; для возврата штатных Store-утилит рекомендован In-Place Upgrade на официальную Windows 11 Pro.
+- **Повторное появление `C:\Codex_Personal`:** пустая папка удалена, устаревшие ссылки на `Codex_Personal` / `Codex_Shared` вычищены из `config.json` (68 записей), `projects/4f8ae0c9-...json` (22 записи) и `app_storage.json` (с бэкапами `.bak_*`).
+
 ---
 
 ## 9. Канонический бэкап FreeFileSync и подбор роутеров под VPS/VPN
