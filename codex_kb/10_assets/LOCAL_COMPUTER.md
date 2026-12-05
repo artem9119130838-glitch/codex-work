@@ -146,4 +146,6 @@ They remain useful, but new global context should live in `codex_kb`.
 ### Дополнительный слой синхронизации тяжелых данных (Mirror_E_Home)
 
 * **FreeFileSync (`Mirror_E_Home`)**: Используется ТОЛЬКО для тяжелых дистрибутивов, сессий приложений и профилей AppData, не входящих в Git.
+* **Закрытие Antigravity перед синхронизацией `.gemini`:** Перед запуском FreeFileSync на Victus/MateBook обязательно полностью закрыть Antigravity IDE, чтобы SQLite-базы `conversation_summaries.db` и `conversations/*.db` сбросили `-wal`/`-shm` файлы на диск. После переноса `.gemini` с Victus на MateBook запускается `py E:\Mirror_E_Home\fix_paths_for_matebook.py` (адаптация путей `Артем` ➔ `Artem` в конфигах, скиллах и SQLite-базах).
+* **Запрет синхронизации Edge через FreeFileSync:** Папку `Microsoft\Edge\User Data\Default` запрещено синхронизировать через FreeFileSync — перенос кэша `Sync Data` между ПК вызывает конфликт с облачной синхронизацией Microsoft, дублирование закладок и потерю/смещение папок. Для эталонной синхронизации Edge использовать `edge://settings/profiles/sync` → «Сбросить синхронизацию» (*Reset sync*) на основном ПК или экспорт/импорт HTML.
 
