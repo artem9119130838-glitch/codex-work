@@ -193,6 +193,17 @@
 3. **Решение:** На Keenetic `8.8.8.8` заменён на `77.88.8.8` (`system configuration save`). Ярлыки Antigravity возвращены на штатный `Antigravity.exe` (без `launch_proxy.vbs`). Для восстановления заполнения по ИНН в 1С:УНФ требуется российский HTTP/HTTPS-прокси в настройках «Доступ к Интернет-сервисам».
 4. **Стабильность Wi-Fi 5 ГГц на OnePlus 15:** На Keenetic Hero 4G радиомодуль `WifiMaster1` (5 ГГц) переключён с DFS-канала `56` на не-DFS канал `36` (`system configuration save`), на OnePlus отключена рандомизация MAC («MAC-адрес устройства»).
 
+### Сбой `Bitrix24.exe` на экране блокировки и отказ отпечатка Goodix `ACPI\GXFP5130\1` на MateBook (11.12.2026)
+1. **Симптом:**
+   - При включении ПК и выходе из сна поверх экрана блокировки перед вводом ПИН-кода появляется окно `Bitrix24.exe - Ошибка приложения` (`0x00007FFB2CDFADB5` → `0xFFFFFFFFFFFFFFFF`, *«Память не может быть read»*).
+   - В Параметрах Windows Hello зависает настройка отпечатка пальца (чёрное окно без результата); служба `WbioSrvc` в состоянии `Stopped`.
+2. **Первопричина:**
+   - Десктоп-клиент `Bitrix24` (`23.0.32.91`) из `HKCU\...\Run` (`--from-startup`) держит фоновые процессы Chromium/CEF и падает при смене сессии/сна до входа в рабочий стол.
+   - Сканер **Goodix FP** (`ACPI\GXFP5130\1`, драйвер `1.1.18.25`) не поддерживает VBS/ESS (`ESS fpr sensor: false`), тогда как в Windows 11 включены `VBS Windows Hello: true` и Целостность памяти (`HypervisorEnforcedCodeIntegrity\Enabled = 1`), из-за чего `WbioSrvc` падает с ошибками `0x80070032` (`ID 1600`) и `0x80098036` (`ID 1114`).
+3. **Решение:**
+   - `Bitrix24` удалён из `HKCU\...\Run`, процессы завершены (при ручном запуске — отключать автозапуск в настройках клиента и выходить через трей).
+   - Для Goodix: остановка `WbioSrvc` → бэкап и очистка `C:\Windows\System32\WinBioDatabase\*.DAT` → перезапуск `ACPI\GXFP5130\1` → отключение `HypervisorEnforcedCodeIntegrity\Enabled = 0` + перезагрузка (и при необходимости выключение «Повышенная безопасность входа» в Параметрах входа).
+
 ### Триада системных сбоев Huawei MateBook 14 (30.11.2026): `HW_OSDServer`, `explorer.exe`, Intel AX211 `5010` и Win+X PowerShell
 1. **Симптомы:**
    - Постоянные микрофризы и спам в журнале `System` (410+ перезапусков подряд с интервалом 1 сек): `Service Control Manager 7031: The HW OSD Service service terminated unexpectedly`.
