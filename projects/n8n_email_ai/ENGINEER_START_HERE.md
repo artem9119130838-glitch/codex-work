@@ -44,16 +44,16 @@ We want a system that:
 
 Read:
 
-1. `01_context/PROJECT_HANDOFF.md`
-2. `30_runbooks/N8N_MARKETING_DB_OPERATOR_RUNBOOK.md`
-3. `DATABASE_ACCESS_AND_SCHEMA.md`
-4. `WORKFLOW_ERRORS.md`
-5. `40_curated_kb/00_manifest.md`
+1. `PROJECT_HANDOFF.md`
+2. `N8N_MARKETING_DB_OPERATOR_RUNBOOK.md`
+3. `onec_contacts_schema.md`
+4. `INGESTION_REPORT.md` / `erorк lead contacts.md`
+5. `kb_leads_v1/00_manifest.md`
 
 Then choose the track:
 
-- ingestion / DB / workflow -> `10_workflows`, `20_sql`, `30_runbooks`
-- email / drafts / knowledge -> `40_curated_kb`
+- ingestion / DB / workflow -> `workflows`, `sql`, `N8N_MARKETING_DB_OPERATOR_RUNBOOK.md`
+- email / drafts / knowledge -> `kb_leads_v1`
 
 ## Important safety
 

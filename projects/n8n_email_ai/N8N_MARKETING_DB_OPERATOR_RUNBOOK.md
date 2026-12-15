@@ -11,7 +11,7 @@
 
 ## Канонический workflow
 
-- `E:\Codex_Work\projects\n8n_email_ai\workflows\marketing_db_ingestion_v2_2_master.json`
+- `C:\Codex\projects\n8n_email_ai\workflows\marketing_db_ingestion_v2_2_master_CANONICAL_FINAL.json`
 
 Назначение:
 - Backfill лидов (owners) пачками по 200 + контакты для этих owners.
@@ -21,7 +21,7 @@
 ## Cursor/state (обязательно)
 
 Схема:
-- `E:\Codex_Work\projects\n8n_email_ai\sql\marketing_db_ingestion_cursor_state_2026-05-11.sql`
+- `C:\Codex\projects\n8n_email_ai\sql\marketing_db_ingestion_cursor_state_2026-05-11.sql`
 
 В таблице `ingestion_cursors` используются ключи:
 - `leads_backfill_created_at` — ISO datetime, старт backfill (по умолчанию `2022-09-01T00:00:00Z`).
@@ -77,12 +77,12 @@ Backfill считается завершённым, когда в одном з�
 - workflow падает с ошибкой `ALERT: OData returned 0 leads for this run`
 
 Таблица логов создаётся SQL:
-- `E:\Codex_Work\projects\n8n_email_ai\sql\marketing_db_ingestion_event_log_table_v2_2.sql`
+- `C:\Codex\projects\n8n_email_ai\sql\marketing_db_ingestion_event_log_table_v2_2.sql`
 В SQL уже включены индексы по времени, типу события, `owner_ref_key` и `contact_ref_key`.
 
 ## Smoke test (ручной запуск)
 
-1) Импортируй `marketing_db_ingestion_v2_2_master.json`.
+1) Импортируй `marketing_db_ingestion_v2_2_master_CANONICAL_FINAL.json`.
 2) В Postgres-нодах выбери credential `marketing_db / n8n_marketing`.
 3) В HTTP Request нодах выбери credential для 1C OData (read-only).
 4) Убедись, что в `ingestion_cursors` есть seed (см. выше).

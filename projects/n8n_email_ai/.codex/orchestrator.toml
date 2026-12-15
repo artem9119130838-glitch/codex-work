@@ -3,11 +3,11 @@
 
 [project]
 name = "n8n_email_ai"
-root = "E:/Codex_Work/projects/n8n_email_ai"
+root = "C:/Codex/projects/n8n_email_ai"
 
 [policy]
 streams_table_for = "medium_or_complex_only"
 subagents_fallback = "manual_decomposition"
 
 [paths]
-streams_table_template = "E:/Codex_Work/_templates/streams_table_template.md"
+streams_table_template = "C:/Codex/_templates/streams_table_template.md"

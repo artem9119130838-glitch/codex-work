@@ -14,10 +14,10 @@
 Пример:
 
 ```powershell
-py -3 E:\Codex_Work\projects\n8n_email_ai\rag_tools\md_chunker.py `
-  --in E:\Codex_Work\codex_kb\00_global\SECURITY_POLICY.md `
+py -3 C:\Codex\projects\n8n_email_ai\rag_tools\md_chunker.py `
+  --in C:\Codex\codex_kb\00_global\SECURITY_POLICY.md `
   --category infrastructure `
-  --out E:\Codex_Work\projects\n8n_email_ai\rag_tools\out\SECURITY_POLICY.jsonl
+  --out C:\Codex\projects\n8n_email_ai\rag_tools\out\SECURITY_POLICY.jsonl
 ```
 
 ## Batch: codex_kb
@@ -29,6 +29,6 @@ py -3 E:\Codex_Work\projects\n8n_email_ai\rag_tools\md_chunker.py `
 Пример:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File E:\Codex_Work\projects\n8n_email_ai\rag_tools\kb_chunk_export.ps1
+powershell -ExecutionPolicy Bypass -File C:\Codex\projects\n8n_email_ai\rag_tools\kb_chunk_export.ps1
 ```
 

@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$root = "E:\Codex_Work"
+$root = "C:\Codex"
 $tool = Join-Path $root "projects\n8n_email_ai\rag_tools\md_chunker.py"
 $outDir = Join-Path $root "projects\n8n_email_ai\rag_tools\out"
 

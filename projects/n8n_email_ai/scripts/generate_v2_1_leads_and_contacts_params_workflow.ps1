@@ -1,7 +1,7 @@
-param(
-  [string]$LeadSource = 'E:\Codex_Work\projects\n8n_email_ai\workflows\marketing_db_odata_leads_enriched_v2_1.json',
-  [string]$ContactSource = 'E:\Codex_Work\projects\n8n_email_ai\workflows\marketing_db_odata_lead_contacts_enriched_v2_1.json',
-  [string]$OutPath = 'E:\Codex_Work\projects\n8n_email_ai\workflows\marketing_db_odata_leads_contacts_params_v2_1.json',
+﻿param(
+  [string]$LeadSource = 'C:\Codex\ARCHIVE\GOZ\Архив\workflows\marketing_db_odata_leads_enriched_v2_1.json',
+  [string]$ContactSource = 'C:\Codex\ARCHIVE\GOZ\Архив\workflows\marketing_db_odata_lead_contacts_enriched_v2_1.json',
+  [string]$OutPath = 'C:\Codex\projects\n8n_email_ai\workflows\marketing_db_odata_leads_contacts_params_v2_1.json',
   [string]$WorkflowName = 'marketing_db_odata_leads_contacts_params_v2_1'
 )
 
