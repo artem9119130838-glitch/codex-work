@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html >
+<head>
+	<meta name="viewport" content="user-scalable=no, initial-scale=1.0, maximum-scale=1.0, width=320">
+	<meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/>
+	<link href="/favicon.ico" rel="shortcut icon" type="image/x-icon" />
+	<link rel="preload" href="/bitrix/templates/login/images/bg/autumn/cis/horizontal-1920-preview.webp" as="image">
+	<link rel="preload" href="/bitrix/templates/login/images/bg/autumn/cis/horizontal-1024-preview.webp" as="image">
+	<link rel="preload" href="/bitrix/templates/login/images/bg/autumn/cis/vert-1024-preview.webp" as="image">
+	<script data-skip-moving="true">(function() {const canvas = document.createElement('canvas');let gl;try{gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');}catch (e){return;}if (!gl){return;}const result = {vendor: gl.getParameter(gl.VENDOR),renderer: gl.getParameter(gl.RENDERER),};const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');if (debugInfo){result.unmaskedVendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL);result.unmaskedRenderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);}function isLikelyIntegratedGPU(gpuInfo){const renderer = (gpuInfo.unmaskedRenderer || gpuInfo.renderer || '').toLowerCase();const vendor = (gpuInfo.unmaskedVendor || gpuInfo.vendor || '').toLowerCase();const integratedPatterns = ['intel','hd graphics','uhd graphics','iris','apple gpu','adreno','mali','powervr','llvmpipe','swiftshader','hd 3200 graphics','rs780'];return integratedPatterns.some(pattern => renderer.includes(pattern) || vendor.includes(pattern));}const isLikelyIntegrated = isLikelyIntegratedGPU(result);if (isLikelyIntegrated){const html = document.documentElement;html.classList.add('bx-integrated-gpu', '--ui-reset-bg-blur');}})();</script>
+<script data-skip-moving="true">(function(w, d, n) {var cl = "bx-core";var ht = d.documentElement;var htc = ht ? ht.className : undefined;if (htc === undefined || htc.indexOf(cl) !== -1){return;}var ua = n.userAgent;if (/(iPad;)|(iPhone;)/i.test(ua)){cl += " bx-ios";}else if (/Windows/i.test(ua)){cl += ' bx-win';}else if (/Macintosh/i.test(ua)){cl += " bx-mac";}else if (/Linux/i.test(ua) && !/Android/i.test(ua)){cl += " bx-linux";}else if (/Android/i.test(ua)){cl += " bx-android";}cl += (/(ipad|iphone|android|mobile|touch)/i.test(ua) ? " bx-touch" : " bx-no-touch");cl += w.devicePixelRatio && w.devicePixelRatio >= 2? " bx-retina": " bx-no-retina";if (/Safari/i.test(ua) && !/Chrome/i.test(ua)){cl += " bx-safari";}else if (/AppleWebKit/.test(ua)){cl += " bx-chrome";}else if (/Opera/.test(ua)){cl += " bx-opera";}else if (/Firefox/.test(ua)){cl += " bx-firefox";}ht.className = htc ? htc + " " + cl : cl;})(window, document, navigator);</script>
+
+
+<link href="/bitrix/js/ui/design-tokens/dist/ui.design-tokens.min.css?171327662823463" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/intranet/design-tokens/bitrix24/air-design-tokens.min.css?17539754263744" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/design-tokens/air/dist/air-design-tokens.min.css?1791469719163306" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/fonts/opensans/ui.font.opensans.min.css?16620208132320" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icon-set/dist/icon-set.bundle.min.css?17822260101877" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icon-set/outline/dist/outline.bundle.min.css?1791469719146392" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/main/popup/dist/main.popup.bundle.min.css?179025696722500" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icons/base/ui.icons.base.min.css?16692129421067" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icons/b24/ui.icons.b24.min.css?17495470372396" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icons/disk/ui.icons.disk.min.css?17533494813322" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icons/service/ui.icons.service.min.css?179146971861613" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/cnt/ui.cnt.min.css?17473213844259" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/cnt/dist/cnt.bundle.min.css?17495470375784" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icon-set/main/dist/main.bundle.min.css?178222601076977" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/switcher/dist/ui.switcher.bundle.min.css?179146971715230" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/buttons/dist/ui.buttons.bundle.min.css?178644324083392" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/fonts/roboto/ui.font.roboto.min.css?16620208134037" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/fonts/montserrat/ui.font.montserrat.min.css?16620208132209" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icon-set/actions/dist/actions.bundle.min.css?178222601020123" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/templates/login/template_styles.min.css?179198625094792" type="text/css" rel="stylesheet" data-template-style="true"/>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<script data-skip-moving="true">(function() {const canvas = document.createElement('canvas');let gl;try{gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');}catch (e){return;}if (!gl){return;}const result = {vendor: gl.getParameter(gl.VENDOR),renderer: gl.getParameter(gl.RENDERER),};const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');if (debugInfo){result.unmaskedVendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL);result.unmaskedRenderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);}function isLikelyIntegratedGPU(gpuInfo){const renderer = (gpuInfo.unmaskedRenderer || gpuInfo.renderer || '').toLowerCase();const vendor = (gpuInfo.unmaskedVendor || gpuInfo.vendor || '').toLowerCase();const integratedPatterns = ['intel','hd graphics','uhd graphics','iris','apple gpu','adreno','mali','powervr','llvmpipe','swiftshader','hd 3200 graphics','rs780'];return integratedPatterns.some(pattern => renderer.includes(pattern) || vendor.includes(pattern));}const isLikelyIntegrated = isLikelyIntegratedGPU(result);if (isLikelyIntegrated){const html = document.documentElement;html.classList.add('bx-integrated-gpu', '--ui-reset-bg-blur');}})();</script>
+<script data-skip-moving="true">(function(w, d, n) {var cl = "bx-core";var ht = d.documentElement;var htc = ht ? ht.className : undefined;if (htc === undefined || htc.indexOf(cl) !== -1){return;}var ua = n.userAgent;if (/(iPad;)|(iPhone;)/i.test(ua)){cl += " bx-ios";}else if (/Windows/i.test(ua)){cl += ' bx-win';}else if (/Macintosh/i.test(ua)){cl += " bx-mac";}else if (/Linux/i.test(ua) && !/Android/i.test(ua)){cl += " bx-linux";}else if (/Android/i.test(ua)){cl += " bx-android";}cl += (/(ipad|iphone|android|mobile|touch)/i.test(ua) ? " bx-touch" : " bx-no-touch");cl += w.devicePixelRatio && w.devicePixelRatio >= 2? " bx-retina": " bx-no-retina";if (/Safari/i.test(ua) && !/Chrome/i.test(ua)){cl += " bx-safari";}else if (/AppleWebKit/.test(ua)){cl += " bx-chrome";}else if (/Opera/.test(ua)){cl += " bx-opera";}else if (/Firefox/.test(ua)){cl += " bx-firefox";}ht.className = htc ? htc + " " + cl : cl;})(window, document, navigator);</script>
+
+
+<link href="/bitrix/js/ui/design-tokens/dist/ui.design-tokens.min.css?171327662823463" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/intranet/design-tokens/bitrix24/air-design-tokens.min.css?17539754263744" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/design-tokens/air/dist/air-design-tokens.min.css?1791469719163306" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/fonts/opensans/ui.font.opensans.min.css?16620208132320" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icon-set/dist/icon-set.bundle.min.css?17822260101877" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icon-set/outline/dist/outline.bundle.min.css?1791469719146392" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/main/popup/dist/main.popup.bundle.min.css?179025696722500" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icons/base/ui.icons.base.min.css?16692129421067" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icons/b24/ui.icons.b24.min.css?17495470372396" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icons/disk/ui.icons.disk.min.css?17533494813322" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icons/service/ui.icons.service.min.css?179146971861613" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/cnt/ui.cnt.min.css?17473213844259" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/cnt/dist/cnt.bundle.min.css?17495470375784" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icon-set/main/dist/main.bundle.min.css?178222601076977" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/switcher/dist/ui.switcher.bundle.min.css?179146971715230" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/buttons/dist/ui.buttons.bundle.min.css?178644324083392" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/fonts/roboto/ui.font.roboto.min.css?16620208134037" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/fonts/montserrat/ui.font.montserrat.min.css?16620208132209" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/js/ui/icon-set/actions/dist/actions.bundle.min.css?178222601020123" type="text/css" rel="stylesheet"/>
+<link href="/bitrix/templates/login/template_styles.min.css?179198625094792" type="text/css" rel="stylesheet" data-template-style="true"/>
+
+
+<script type="extension/settings" data-extension="main.baseline">{"collectData":true,"helpUrl":"https:\/\/helpdesk.bitrix24.ru\/open\/code_27229654\/","helpCode":"redirect=detail\u0026code=27229654"}</script>
+
+
+
+
+
+
+<script type="extension/settings" data-extension="ui.a11y">{"restoreLostFocus":false,"useFocusTrapInDialogs":false}</script>
+
+
+
+		<title></title>
+</head>
+
+
+<body class="intranet-bg intranet-bg--autumn-cis home ru">
+<div class="intranet-body" id="login-auth-container">
+	<div class="intranet-body__header">
+		<div class="intranet-body__header-left"></div>
+		<div class="intranet-body__header-right">
+			<!-- teleport -->
+		</div>
+	</div>
+
+	<div class="intranet-body__aside intranet-auth-cover">
+		<div class="intranet-auth-cover-top">
+			<div class="intranet-auth-cover-img-block">
+				<a class="intranet-auth-cover__logo" href="">
+					<img
+						src="/bitrix/images/intranet/logo/bitrix24/ru/bitrix24-logo-ru-white.svg"
+						class="intranet-auth-cover__logo-image"
+						alt=""
+					>
+				</a>
+			</div>
+			<div class="intranet-auth-cover-header">
+				Помогает бизнесу работать			</div>
+		</div>
+	</div>
+	<div class="intranet-body__main intranet-auth-form">
+		<div class="intranet-body__main-content">
+
+
+Access denied.		</div>
+	</div>
+
+	<div class="intranet-body__footer intranet-auth-cover-footer">
+		<div class="intranet-body__footer-left">
+						<button
+				type="button"
+				id="login-language-selector"
+				class="intranet-backdrop-btn"
+				aria-haspopup="menu"
+				aria-expanded="false"
+				aria-label="Выбрать язык интерфейса, сейчас выбран — Русский"
+			>
+				<span class="intranet-backdrop-btn__content">Русский</span>
+				<i class="intranet-language-selector-btn ui-icon-set --chevron-down"></i>
+			</button>
+					</div>
+		<div class="intranet-body__footer-right">
+			<!-- teleport -->
+		</div>
+	</div>
+</div>
+
+<script>if(!window.BX)window.BX={};if(!window.BX.message)window.BX.message=function(mess){if(typeof mess==='object'){for(let i in mess) {BX.message[i]=mess[i];} return true;}};</script>
+<script>(window.BX||top.BX).message({"pull_server_enabled":"Y","pull_config_timestamp":1792773299,"shared_worker_allowed":"Y","pull_guest_mode":"N","pull_guest_user_id":0,"pull_worker_mtime":1787736685});(window.BX||top.BX).message({"PULL_OLD_REVISION":"Для продолжения корректной работы с сайтом необходимо перезагрузить страницу."});</script>
+<script>(window.BX||top.BX).message({"MAIN_BASELINE_BROWSER_OUTDATED":"Вы используете устаревшую версию браузера. Обновите его для безопасной и стабильной работы","MAIN_BASELINE_DETAILS":"Подробнее","MAIN_BASELINE_CLOSE":"Закрыть"});</script><script src="/bitrix/js/main/baseline/dist/baseline.bundle.min.js?17925788454633"></script><script>(window.BX||top.BX).message({"JS_CORE_LOADING":"Загрузка...","JS_CORE_NO_DATA":"- Нет данных -","JS_CORE_WINDOW_CLOSE":"Закрыть","JS_CORE_WINDOW_EXPAND":"Развернуть","JS_CORE_WINDOW_NARROW":"Свернуть в окно","JS_CORE_WINDOW_SAVE":"Сохранить","JS_CORE_WINDOW_CANCEL":"Отменить","JS_CORE_WINDOW_CONTINUE":"Продолжить","JS_CORE_H":"ч","JS_CORE_M":"м","JS_CORE_S":"с","JSADM_AI_HIDE_EXTRA":"Скрыть лишние","JSADM_AI_ALL_NOTIF":"Показать все","JSADM_AUTH_REQ":"Требуется авторизация!","JS_CORE_WINDOW_AUTH":"Войти","JS_CORE_IMAGE_FULL":"Полный размер"});</script><script src="/bitrix/js/main/core/core.min.js?1792578845226345"></script><script>BX.Runtime.registerExtension({"name":"main.core","namespace":"BX","loaded":true});</script>
+<script>BX.setJSList(["\/bitrix\/js\/main\/core\/core_ajax.js","\/bitrix\/js\/main\/core\/core_promise.js","\/bitrix\/js\/main\/loadext\/loadext.js","\/bitrix\/js\/main\/loadext\/extension.js","\/bitrix\/js\/main\/polyfill\/find\/js\/find.js","\/bitrix\/js\/main\/polyfill\/includes\/js\/includes.js","\/bitrix\/js\/main\/polyfill\/matches\/js\/matches.js","\/bitrix\/js\/ui\/polyfill\/closest\/js\/closest.js","\/bitrix\/js\/main\/polyfill\/fill\/main.polyfill.fill.js","\/bitrix\/js\/main\/polyfill\/find\/js\/find.js","\/bitrix\/js\/main\/polyfill\/matches\/js\/matches.js","\/bitrix\/js\/main\/polyfill\/core\/dist\/polyfill.bundle.js","\/bitrix\/js\/main\/core\/core.js","\/bitrix\/js\/main\/polyfill\/intersectionobserver\/js\/intersectionobserver.js","\/bitrix\/js\/main\/lazyload\/dist\/lazyload.bundle.js","\/bitrix\/js\/main\/polyfill\/core\/dist\/polyfill.bundle.js","\/bitrix\/js\/main\/parambag\/dist\/parambag.bundle.js"]);
+</script>
+<script>BX.Runtime.registerExtension({"name":"ui.a11y","namespace":"BX.UI.Accessibility","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"intranet.design-tokens.bitrix24","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.design-tokens","namespace":"","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.design-tokens.air","namespace":"","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.fonts.opensans","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icon-set","namespace":"","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icon-set.outline","namespace":"","loaded":true});</script>
+<script>(window.BX||top.BX).message({"MAIN_POPUP_CLOSE":"Закрыть"});</script>
+<script>BX.Runtime.registerExtension({"name":"main.popup","namespace":"BX.Main","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"popup","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icons.base","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icons.b24","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icons.disk","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icons.service","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icons","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.cnt","namespace":"BX.UI","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icon-set.api.core","namespace":"BX.UI.IconSet","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icon-set.main","namespace":"","loaded":true});</script>
+<script>(window.BX||top.BX).message({"UI_SWITCHER_ON":"вкл","UI_SWITCHER_OFF":"выкл"});(window.BX||top.BX).message({"UI_SWITCHER_ON":"вкл","UI_SWITCHER_OFF":"выкл"});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.switcher","namespace":"BX.UI","loaded":true});</script>
+<script>(window.BX||top.BX).message({"UI_BUTTONS_SAVE_BTN_TEXT":"Сохранить","UI_BUTTONS_CREATE_BTN_TEXT":"Создать","UI_BUTTONS_ADD_BTN_TEXT":"Добавить","UI_BUTTONS_SEND_BTN_TEXT":"Отправить","UI_BUTTONS_CANCEL_BTN_TEXT":"Отменить","UI_BUTTONS_CLOSE_BTN_TEXT":"Закрыть","UI_BUTTONS_APPLY_BTN_TEXT":"Применить"});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.buttons","namespace":"BX.UI","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.fonts.roboto","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.fonts.montserrat","namespace":"window","loaded":true});</script>
+<script>BX.Runtime.registerExtension({"name":"ui.icon-set.actions","namespace":"","loaded":true});</script>
+<script>(window.BX||top.BX).message({"LANGUAGE_ID":"ru","FORMAT_DATE":"DD.MM.YYYY","FORMAT_DATETIME":"DD.MM.YYYY HH:MI:SS","COOKIE_PREFIX":"BITRIX_SM","SERVER_TZ_OFFSET":"10800","UTF_MODE":"Y","SITE_ID":"s1","SITE_DIR":"\/","USER_ID":"","SERVER_TIME":1793605227,"USER_TZ_OFFSET":0,"USER_TZ_AUTO":"Y","bitrix_sessid":"70a24d9a218f0e0d26ab4973d4d11c6b"});</script><script src="/bitrix/js/pull/protobuf/protobuf.min.js?178773668523214"></script>
+<script src="/bitrix/js/pull/protobuf/model.min.js?178773668521204"></script>
+<script src="/bitrix/js/main/core/core_promise.min.js?17906071592494"></script>
+<script src="/bitrix/js/rest/client/rest.client.min.js?16015491189240"></script>
+<script src="/bitrix/js/pull/client/pull.client.min.js?174471771449849"></script>
+<script src="/bitrix/js/ui/a11y/dist/a11y.bundle.min.js?179146971832758"></script>
+<script src="/bitrix/js/main/popup/dist/main.popup.bundle.min.js?179060715975890"></script>
+<script src="/bitrix/js/ui/cnt/dist/cnt.bundle.min.js?174954703710460"></script>
+<script src="/bitrix/js/ui/icon-set/api/core/dist/ui.icon-set.core.bundle.min.js?179146972158556"></script>
+<script src="/bitrix/js/ui/switcher/dist/ui.switcher.bundle.min.js?17914697179847"></script>
+<script src="/bitrix/js/ui/buttons/dist/ui.buttons.bundle.min.js?179146971882594"></script>
+<script>
+					if (Intl && Intl.DateTimeFormat)
+					{
+						const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+						document.cookie = "BITRIX_SM_TZ=" + timezone + "; path=/; expires=Mon, 01 Nov 2027 00:00:00 +0300";
+						
+					}
+				</script>
+
+
+
+<script>
+	(function()
+	{
+		BX.ready(function()
+		{
+			document.querySelector('#login-auth-container').classList.add("intranet-auth-animate");
+
+			var languageSelector = document.querySelector('#login-language-selector');
+			if (!languageSelector)
+			{
+				return;
+			}
+
+			var languageItems = [
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"ru"},
+						text: "Русский"
+					}),
+					attrs: {"aria-current":"true"},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('ru');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"id-ID"},
+						text: "Bahasa Indonesia"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('id');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"ms-MY"},
+						text: "Bahasa Melayu"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('ms');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"de"},
+						text: "Deutsch"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('de');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"en"},
+						text: "English"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('en');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"es"},
+						text: "Español"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('la');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"fr"},
+						text: "Français"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('fr');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"it"},
+						text: "Italiano"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('it');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"uz-UZ"},
+						text: "Oʻzbek tili"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('uz');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"pl"},
+						text: "Polski"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('pl');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"pt-BR"},
+						text: "Português (Brasil)"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('br');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"vi"},
+						text: "Tiếng Việt"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('vn');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"tr"},
+						text: "Türkçe"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('tr');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"kk"},
+						text: "Қазақша"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('kz');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"ar"},
+						text: "اَلْعَرَبِيَّةُ"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('ar');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"th"},
+						text: "ภาษาไทย"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('th');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"zh-CN"},
+						text: "中文（简体）"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('sc');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"zh-TW"},
+						text: "中文（繁體）"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('tc');
+					}
+				},
+								{
+					html: BX.Dom.create('span', {
+						attrs: {"lang":"ja"},
+						text: "日本語"
+					}),
+					attrs: {},
+					onclick: function()
+					{
+						function changeLanguage(langCode)
+						{
+							var url = window.location.href;
+							url = url.replace(/(\?|\&)user_lang=[A-Za-z]{2}/, "");
+							url += (url.indexOf("?") == -1 ? "?" : "&") + "user_lang=" + langCode;
+							window.location.href = url;
+						}
+
+						changeLanguage('ja');
+					}
+				},
+							];
+
+			var languageParams = {
+				offsetTop: 10,
+				offsetLeft: 42,
+				angle: {offset: 45},
+				animationOptions: false,
+				className: 'intranet-language-selector-popup',
+				bindOptions: {
+					position: 'top',
+					forceTop: true,
+				},
+				// The menu gets its role from the platform, but its name only from here.
+				ariaLabel: "Язык интерфейса",
+				// Without a focus trap the keyboard never reaches the items: both MenuItem.focus()
+				// and the initial focus of MenuNavigation move the focus only when the menu has one.
+				focusTrap: {
+					// A click outside moves the focus before the menu hides: the element the user went
+					// to keeps it, and only a focus dying with the menu is handed back to the button.
+					restoreFocus: function()
+					{
+						var activeElement = document.activeElement;
+						// The menu is taken from the registry and not from the closure: one destroyed from
+						// the outside is replaced by the next opening, and its container is already gone.
+						var currentMenu = BX.PopupMenu.getMenuById('lang-popup');
+						var popupContainer = currentMenu ? currentMenu.getPopupWindow().getPopupContainer() : null;
+						if (
+							BX.Type.isElementNode(popupContainer)
+							&& BX.Type.isElementNode(activeElement)
+							&& activeElement !== document.body
+							&& !popupContainer.contains(activeElement)
+						)
+						{
+							return activeElement;
+						}
+
+						return languageSelector;
+					},
+					preventScroll: true,
+				}
+			};
+
+			// Created once so that the options and the subscriptions below belong to the menu the
+			// click handler shows: create caches the menu by its id and returns the same instance.
+			var languageMenu = BX.PopupMenu.create('lang-popup', languageSelector, languageItems, languageParams);
+			languageMenu.getPopupWindow().subscribe('onShow', function()
+			{
+				BX.Dom.attr(languageSelector, 'aria-expanded', 'true');
+
+				// The popup activates the trap only once the opening animation is over, and a menu
+				// left without one until then loses an early Escape or Tab: the focus stays on the
+				// item going away with the menu and falls back to the page.
+				var focusTrap = languageMenu.getFocusTrap();
+				if (focusTrap)
+				{
+					focusTrap.activate();
+				}
+			});
+			languageMenu.getPopupWindow().subscribe('onClose', function()
+			{
+				BX.Dom.attr(languageSelector, 'aria-expanded', 'false');
+			});
+
+			BX.bind(languageSelector, 'click', function()
+			{
+				BX.PopupMenu.show('lang-popup', languageSelector, languageItems, languageParams);
+			});
+		});
+	})();
+</script>
+
+</body>
+</html>
