@@ -82,6 +82,9 @@
 | **Расширенный** | `generate_supply_rfq_excel.py` | `projects/1c_odata/scripts/generate_supply_rfq_excel.py` | Автоматизация рабочего процесса. | 0 |
 | **Диагностический** | `verify_coverage.py` | `ARCHIVE/china_dispute_scratch/verify_coverage.py` | Автоматизация рабочего процесса. | 0 |
 
+| **Боевой / КП Б24** | `generate_kp_from_b24_task.py` | `projects/1c_odata/scripts/generate_kp_from_b24_task.py` | Этап 1 генерации КП: чтение сделки/задачи Битрикс24, разбор оригинала/аналога и фасовок, нативное заполнение `Шаблон расчета КП NEW.xlsx` через Excel COM (`--deal-id`, `--variant orig|analog`, `--dry-run`). Манифест: `projects/1c_odata/CLIENT_KP_PIPELINE_POLICY.md`. | 0 |
+| **Боевой / КП Word+PDF** | `export_kp_excel_to_word_pdf.py` | `projects/1c_odata/scripts/export_kp_excel_to_word_pdf.py` | Этап 2 генерации КП: извлечение видимых клиентских позиций (`A, B, C, D, J, K`) и итога из проверенного Excel-файла, сборка чистового Word (`.docx`) и экспорт в `.pdf` через Word COM (`--excel`, `--delivery-text`, `--kp-number`). Манифест: `projects/1c_odata/CLIENT_KP_PIPELINE_POLICY.md`. | 0 |
+
 ---
 
 <a id='price_creating'></a>
