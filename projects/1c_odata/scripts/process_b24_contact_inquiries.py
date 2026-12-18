@@ -208,7 +208,7 @@ def process_contact_inquiry(contact_id: int, deadline_today: bool = False, dry_r
         if ph.get("VALUE"):
             c_phone = ph.get("VALUE")
             break
-    company_id = int(contact.get("COMPANY_ID", 0)) or None
+    company_id = int(contact.get("COMPANY_ID") or 0) or None
 
     print(f"Контакт: {c_name} (Email: {c_email}, Тел: {c_phone})")
 
