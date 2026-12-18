@@ -9,7 +9,7 @@ from datetime import datetime
 
 # Configuration
 SSH_KEY = r"C:\Users\Артем\.ssh\id_ed25519_wlisses"
-VPS_IP = "109.248.170.181"
+VPS_IP = "109.248.213.211"
 VPS_USER = "root"
 
 REGISTRY_JSON = r"C:\Codex\infrastructure_registry\registry.json"

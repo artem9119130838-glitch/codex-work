@@ -1,6 +1,6 @@
 # Регламент аварийного резервного копирования и быстрого восстановления VPS (Disaster Recovery Runbook)
 
-> **Статус документа:** Боевой регламент аварийного восстановления VPS `109.248.170.181` (Ubuntu 22.04 LTS).  
+> **Статус документа:** Боевой регламент аварийного восстановления VPS `109.248.213.211` (Ubuntu 22.04 LTS).  
 > **Целевое время восстановления (RTO):** 20–30 минут с момента развертывания базовой ОС.  
 > **Связанные документы:** [INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md), [SERVER_OPS_RUNBOOK.md](file:///C:/Codex/codex_kb/30_runbooks/SERVER_OPS_RUNBOOK.md).  
 > **Локальный каталог бэкапов:** `D:\server-backups\full-backup-<YYYY-MM-DD_HH-MM>`

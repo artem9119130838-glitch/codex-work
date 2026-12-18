@@ -448,3 +448,15 @@
 | 7 | `8707` | Статья блога | [kak-kupit-oborudovanie-kitay](https://longwang.ru/useful-articles/kak-kupit-oborudovanie-kitay/) | Врезка B2B Callout-виджета калькулятора, анкорная перелинковка на `/equipment-from-china/` и `#calculator` | `APPLIED_SUCCESS` |
 | 8 | `7704` | Статья блога | [aviadostavka-gruzov-iz-kitaya](https://longwang.ru/useful-articles/aviadostavka-gruzov-iz-kitaya/) | Врезка B2B Callout-виджета, исправление H2 'Структура тарифов...', прямая ссылка на `/aviadostavka-iz-kitaya/` | `APPLIED_SUCCESS` |
 | 9 | `4772` | Статья блога | [payment-methods-china](https://longwang.ru/useful-articles/payment-methods-china/) | Врезка B2B Callout-виджета, анкоры 'перевести деньги в Китай поставщику' на `/platezhi-v-kitai/` | `APPLIED_SUCCESS` |
+
+
+---
+
+## 4. Спринт 3 (Топ-4 статьи): B2B Callout, каннибализация и НДС 22% (17.12.2026)
+
+| № | ID | Тип сущности | URL страницы | Внесенное изменение | Статус внедрения |
+|---|---|---|---|---|---|
+| 10 | `1655` | Статья блога | [torgovye-ploshadki-kitaya](https://longwang.ru/useful-articles/torgovye-ploshadki-kitaya/) | Врезка B2B Callout-виджета со ссылкой на `/poisk-i-podbor-postavshika/` | `APPLIED_SUCCESS` |
+| 11 | `1722` | Статья блога | [rasschitat-dostavku-iz-kitaya](https://longwang.ru/useful-articles/rasschitat-dostavku-iz-kitaya/) | Врезка B2B Callout-виджета на `/dostavka-is-kitaya/` и `#calculator`, актуализация НДС `20% -> 22%`, исправление расчёта примера | `APPLIED_SUCCESS` |
+| 12 | `2504` | Статья блога | [belaya-dostavka-iz-kitaya](https://longwang.ru/useful-articles/belaya-dostavka-iz-kitaya/) | Врезка B2B Callout-виджета на `/belaya-dostavka-iz-kitaya/`, анкор `белая доставка из Китая под ключ` (снятие каннибализации с хабом), НДС `20% -> 22%` | `APPLIED_SUCCESS` |
+| 13 | `1585` | Статья блога | [vat-refund-china](https://longwang.ru/useful-articles/vat-refund-china/) | Врезка B2B Callout-виджета со ссылкой на `/autsorsing-ved/` | `APPLIED_SUCCESS` |

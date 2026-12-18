@@ -110,7 +110,7 @@
 | **Роутер Cudy WR1300** | `Cudy-WR1300` | — (новый, куплен) | `192.168.10.1` (сток) | WireGuard клиент (резерв пира `10.10.0.13/32`) | MediaTek MT7621AT (2c/4t 880 МГц), 1G WAN+4×LAN, USB 3.0, WireGuard + `VPN Policy` |
 | **OnePlus 15** | `OnePlus-15` | `ba:b9:9b:9b:4f:c1` | `192.168.1.34` | WireGuard клиент | Личный смартфон Артема (OxygenOS) |
 | **realme C53** | `realme-C53` | `2e:1c:1f:d6:0d:fa` | `192.168.1.51` | — | Дополнительный смартфон |
-| **VPS (Казахстан)** | `vps` (хост) | — | Внешний: `109.248.170.181` | Сервер: `10.10.0.1/24` (порт 51820) | Ubuntu 22.04 LTS (Караганда), WireGuard, OpenVPN, 3x-ui |
+| **VPS (Казахстан)** | `vps` (хост) | — | Внешний: `109.248.213.211` | Сервер: `10.10.0.1/24` (порт 51820) | Ubuntu 22.04 LTS (Караганда), WireGuard, OpenVPN, 3x-ui |
 
 ### 2. Регламент обхода геоблокировок Xbox и авторизации игр (Conan Exiles / FLS)
 - **Симптом 0x80a40401 («Служба недоступна в вашем регионе»):**
@@ -123,7 +123,7 @@
     - На самом Xbox: Параметры DNS ➔ **«Автоматически»** + полная перезагрузка консоли.
 - **Запреты по дачному Keenetic Omni II и VPS (31.10.2026):**
   - **Запрет перепрошивки Omni II на Padavan/WireGuard:** заводской загрузчик (NDMS v2.08) требует TFTP + Reset, объем Flash всего **8 МБ** (высокий риск Hard Brick на даче без программатора), а CPU MediaTek MT7620N (580 МГц, 1 ядро) без аппаратного шифрования даст потолок WireGuard **15–20 Мбит/с** при 100% нагрузке.
-  - **Запрет перехвата порта 443 на VPS `109.248.170.181` под Xbox SmartDNS:** порт `443` занят боевым `apache2` (публикация 1С:УНФ и OData API).
+  - **Запрет перехвата порта 443 на VPS `109.248.213.211` под Xbox SmartDNS:** порт `443` занят боевым `apache2` (публикация 1С:УНФ и OData API).
 - **Симптом FLS («Ошибка авторизации Funcom Live Services» в Conan Exiles):**
   - Игра принудительно опрашивает серверы Amazon AWS / PlayFab напрямую по IP. В РФ пулы IP заблокированы ТСПУ/РКН.
   - *Архитектурное решение:* Полное сквозное туннелирование трафика приставки через VPN Казахстана (либо через новый роутер `Cudy WR1300` с `VPN Policy`).
@@ -159,7 +159,7 @@
 
 ### Триада рецидива WireGuard & Wintun на Victus и MateBook
 1. **Симптом:** После перезагрузки или смены ноутбука WireGuard (а также режим TUN в Happ) перестает открывать сайты, счетчик улетает в петлю (сотни МБ) или рвется через 15 секунд с записью в логе: `Warning: the "Ethernet" interface has Forwarding/WeakHostSend enabled, which will cause routing loops`, а в адаптерах снова висит `vgate0` (метрика `5`).
-2. **Первопричина:** Установленная на обоих ПК утилита связи со смартфоном **O+Connect** (`O+Connect Service` / `C:\Program Files\O+Connect\daemon\devicespace.exe`, библиотека `libpgysdwanclient.dll`) запускается автоматически при старте Windows, создает виртуальный Wintun-адаптер `vgate0` и программно вызывает `[enable_ip_forwarding]` на всех IPv4-интерфейсах. Дополнительно при использовании кабельного моста Xbox ICS или включении галочки Kill-Switch (`0.0.0.0/1, 128.0.0.0/1`) в WireGuard возникает конфликт маршрута `/32` к VPS `109.248.170.181` через Keenetic (MTU лимит Keenetic `1324`, клиентский `MTU = 1240`).
+2. **Первопричина:** Установленная на обоих ПК утилита связи со смартфоном **O+Connect** (`O+Connect Service` / `C:\Program Files\O+Connect\daemon\devicespace.exe`, библиотека `libpgysdwanclient.dll`) запускается автоматически при старте Windows, создает виртуальный Wintun-адаптер `vgate0` и программно вызывает `[enable_ip_forwarding]` на всех IPv4-интерфейсах. Дополнительно при использовании кабельного моста Xbox ICS или включении галочки Kill-Switch (`0.0.0.0/1, 128.0.0.0/1`) в WireGuard возникает конфликт маршрута `/32` к VPS `109.248.213.211` через Keenetic (MTU лимит Keenetic `1324`, клиентский `MTU = 1240`).
 3. **Архитектурное решение в коде:** Разработан автономный Pure-ASCII скрипт `scripts/fix_windows_routing_loops.bat` (копия на Рабочем столе `Fix_WireGuard.bat`). Он переводит службы `O+Connect Service` и `OplusRemoteService` в ручной режим (`Manual`), удаляет скрытый автозапуск из реестра, отключает `vgate0` и сбрасывает `Forwarding: Disabled`.
 
 ### Резервный канал Happ (`Xray TUN` / `happ-xray`)
@@ -168,12 +168,12 @@
 - В подписке `Geodema Network` по умолчанию активна маршрутизация от провайдера (`providerRoutingDisabled: false`): заблокированные ресурсы (YouTube, Instagram, Discord, X, ChatGPT) идут через выбранный узел (Финляндия), а незаблокированный трафик РФ и маршруты Keenetic (1С) идут напрямую. Для офлайн-диагностики в режиме TUN используется `scripts/diag_happ_tun.bat`.
 
 ### Триада разграничения каналов: Keenetic (WireGuard 407 Мбит/с) vs Happ (VLESS-Reality) vs Geodema
-1. **Симптом:** Периодический всплеск задержки до VPS `109.248.170.181` (320 мс) и 50% потерь пакетов на роутере Keenetic (WireGuard UDP 51820), зависание 1С:УНФ. В то же время вне периодов сбоя WireGuard выдает **407 Мбит/с** и пинг **64 мс**. При попытке открыть ChatGPT или Gemini через казахстанский VPS возникает ошибка `unsupported_country` / гео-блок.
+1. **Симптом:** Периодический всплеск задержки до VPS `109.248.213.211` (320 мс) и 50% потерь пакетов на роутере Keenetic (WireGuard UDP 51820), зависание 1С:УНФ. В то же время вне периодов сбоя WireGuard выдает **407 Мбит/с** и пинг **64 мс**. При попытке открыть ChatGPT или Gemini через казахстанский VPS возникает ошибка `unsupported_country` / гео-блок.
 2. **Первопричина:** Волновой троттлинг UDP-протокола WireGuard операторами ТСПУ (DPI) в РФ на трансграничном стыке с Казахстаном (длится 10–20 минут, затем спадает). Одновременно с этим OpenAI и Google блокируют датацентровые IP-пулы Казахстана (AS `gohost.kz` / KazTransNet), требуя европейских адресов.
 3. **Архитектурное решение и разделение ролей:**
    - **Основной канал (Keenetic WireGuard):** Оставляется включенным на роутере для приставки Xbox (обход 0x80a40401), YouTube в 4K (407 Мбит/с), WhatsApp и повседневной работы 1С:УНФ.
-   - **Резерв 1С (Личный VLESS-Reality в Happ):** На VPS поднят узел VLESS-Reality (`109.248.170.181:2053`, SNI `jojoq.kz`). При троттлинге WireGuard на ПК включается узел `KZ VPS 1C`, дающий <1 мс локального сокета и 0% потерь.
-   - **Европейский контур (Geodema в Happ):** Используется строго для ChatGPT, Gemini и сервисов, блокирующих IP Казахстана/СНГ. *(Подтверждено 01.12.2026: даже в `Policy1` на Keenetic и с расширенным `domain-list5` Google выдаёт «Gemini недоступен в вашей стране» для `109.248.170.181` (`AS203087`). Ставить Xray/VLESS от Happ на Keenetic Hero 4G нельзя — занято 112/131 МБ RAM; для работы Gemini на роутере нужен либо доп. IP на VPS через `SNAT`, либо отдельный роутер с 256–512 МБ RAM).*
+   - **Резерв 1С (Личный VLESS-Reality в Happ):** На VPS поднят узел VLESS-Reality (`109.248.213.211:2053`, SNI `jojoq.kz`). При троттлинге WireGuard на ПК включается узел `KZ VPS 1C`, дающий <1 мс локального сокета и 0% потерь.
+   - **Европейский контур (Geodema в Happ):** Используется строго для ChatGPT, Gemini и сервисов, блокирующих IP Казахстана/СНГ. *(Подтверждено 01.12.2026: даже в `Policy1` на Keenetic и с расширенным `domain-list5` Google выдаёт «Gemini недоступен в вашей стране» для `109.248.213.211` (`AS203087`). Ставить Xray/VLESS от Happ на Keenetic Hero 4G нельзя — занято 112/131 МБ RAM; для работы Gemini на роутере нужен либо доп. IP на VPS через `SNAT`, либо отдельный роутер с 256–512 МБ RAM).*
    - **Канонический файл маршрутизации Happ:** Создан и экспортирован файл [happ_codex_routing.json](file:///C:/Codex/projects/server_ops/happ_codex_routing.json) (копия на Рабочем столе [happ_routing_codex.json](file:///C:/Users/Артем/Desktop/happ_routing_codex.json)) с разметкой 93 доменов (1С, Telegram, YouTube, WhatsApp через VPN; госсервисы и зона `.ru` — напрямую).
 
 ### Триада ошибки Antigravity `unknown uri scheme: "C:\\Codex"` на MateBook и конфликт «туннель в туннеле»
@@ -188,7 +188,7 @@
 ### Блокировка РФ-сервисов с VPS КЗ и конфликт `Happ DNS for TUN` с Keenetic (02.12.2026)
 1. **Симптом:** В 1С:УНФ перестало работать «Заполнить по ИНН или наименованию» (`Неизвестная ошибка при подключении к сервису`), при включении Хаба не открываются `1c.ru` и `novofon.ru`, а маршрутизация DNS на Keenetic (`Additional Unsorted`) уходит через СПб вместо КЗ.
 2. **Первопричина:**
-   - С VPS `109.248.170.181` (Казахстан) TCP-подключения на порт `443` до `api.orgregister.1c.ru` (`185.12.155.122`) и `novofon.ru` (`37.139.38.178`) падают по `Connection timed out` (фильтрация трафика от зарубежного IP дата-центра).
+   - С VPS `109.248.213.211` (Казахстан) TCP-подключения на порт `443` до `api.orgregister.1c.ru` (`185.12.155.122`) и `novofon.ru` (`37.139.38.178`) падают по `Connection timed out` (фильтрация трафика от зарубежного IP дата-центра).
    - На Keenetic Hero 4G (`192.168.1.1`) единственный системный DNS `8.8.8.8` таймаутился; на ПК при включённом `Happ ➔ Включить DNS для TUN` адаптер `happ-xray` (`172.19.0.2`) перехватывал даже прямые запросы к `192.168.1.1:53`.
 3. **Решение:** На Keenetic `8.8.8.8` заменён на `77.88.8.8` (`system configuration save`). Ярлыки Antigravity возвращены на штатный `Antigravity.exe` (без `launch_proxy.vbs`). Для восстановления заполнения по ИНН в 1С:УНФ требуется российский HTTP/HTTPS-прокси в настройках «Доступ к Интернет-сервисам».
 4. **Стабильность Wi-Fi 5 ГГц на OnePlus 15:** На Keenetic Hero 4G радиомодуль `WifiMaster1` (5 ГГц) переключён с DFS-канала `56` на не-DFS канал `36` (`system configuration save`), на OnePlus отключена рандомизация MAC («MAC-адрес устройства»).
@@ -228,12 +228,26 @@
 - **Целостность и Store в LTSC:** `sfc /scannow` нарушений целостности не выявил (`DISM /CheckHealth` показывает состояние LTSC-образа). Источник `winget -s msstore` в данной сборке зависает — использовать `-s winget`; для возврата штатных Store-утилит рекомендован In-Place Upgrade на официальную Windows 11 Pro.
 - **Повторное появление `C:\Codex_Personal`:** пустая папка удалена, устаревшие ссылки на `Codex_Personal` / `Codex_Shared` вычищены из `config.json` (68 записей), `projects/4f8ae0c9-...json` (22 записи) и `app_storage.json` (с бэкапами `.bak_*`).
 
+### Триада сбоев оболочки Windows 11 `24H2` (`26100`): сброс ввода Wi-Fi/переименования, `explorer.exe` при выключении и `C:\Codex_Personal` (18.12.2026)
+1. **Симптомы:**
+   - При вводе пароля Wi-Fi в панели у часов (трей) и при переименовании папки на Рабочем столе ввод сбрасывался после первой же нажатой клавиши.
+   - При выключении ПК сохранялась ошибка `explorer.exe — Инструкция по адресу 0x... Память не может быть written` (Event ID `26` `Application Popup`).
+   - В корне `C:\` снова присутствовала `C:\Codex_Personal`.
+2. **Первопричины:**
+   - Глобальный клавиатурный хук `Punto Switcher` (`PSHook64.dll`, загруженный в `explorer.exe`) перехватывал нажатия клавиш в UWP-окнах трея и инлайн-переименовании на Рабочем столе.
+   - Устаревший патчер проводника `StartAllBack 3.9.20` на Windows 11 `24H2` (`26100`) вызывал падение `explorer.exe` при выгрузке сеанса.
+   - `C:\Codex_Personal` являлась NTFS Junction-ссылкой (`Target: C:\Codex`) со всеми 10 654 файлами внутри.
+3. **Решение:**
+   - В [default-conf.json](file:///C:/Users/Artem/AppData/Local/Yandex/Punto%20Switcher/Data/default-conf.json) в секцию `"unhook"` добавлены `explorer.exe`, `ShellExperienceHost.exe`, `StartMenuExperienceHost.exe`, `SearchHost.exe`, `TextInputHost.exe`; `punto.exe` перезапущен.
+   - `StartAllBack` обновлён через `winget` (`StartIsBack.StartAllBack`) с `3.9.20` до `3.9.29`.
+   - Junction-ссылка `C:\Codex_Personal` удалена безопасно через `cmd /c rmdir C:\Codex_Personal` (без рекурсивного удаления файлов в `C:\Codex`).
+
 ---
 
 ## 9. Канонический бэкап FreeFileSync и подбор роутеров под VPS/VPN
 - **Каноническая выгрузка Victus ➔ Внешний диск (`E:\Mirror_E_Home`):** Актуальный профиль в режиме `Update` на **26 пар** — [1_Victus_to_External.ffs_gui](file:///E:/Mirror_E_Home/1_Victus_to_External.ffs_gui) (зеркало в `D:\Save\Victus_to_External.ffs_gui`). Включает `C:\Codex`, `D:\SOFT E`, `D:\Save`, `D:\Документы Victus`, `D:\Soft`, `D:\server-backups`, `Desktop`, `Documents`, `Downloads`, `.gemini`, `.ssh`, `1C\1CEStart` и 14 профилей `AppData`. Профиль `E:\Mirror_E_Home\2_External_to_Victus.ffs_gui` содержит устаревшие пути до консолидации 29.09.2026 и не должен использоваться без правки.
 - **Каноническое развертывание Внешний диск ➔ MateBook (`E:\Mirror_E_Home\2_External_to_MateBook.ffs_gui`, выверен 31.10.2026):** **21 активная пара** (режим `Update`). Пути диска `D:\` приведены к фактической структуре MateBook (`SOFT` ➔ `D:\Дистрибутивы`, `SAVE` ➔ `D:\Save E`, `Документы` ➔ `D:\Документы Sync E`, `SOFT_D` ➔ `D:\Soft`); пары `Codex_Work` (синхронизируется строго через Git) и `server-backups` (не нужны на MateBook) исключены. Архивы и файлы вне Git читаются напрямую с диска `E:\Mirror_E_Home` (*External Drive Extension Invariant*).
-- **Аудит бюджетных роутеров под VPS (`109.248.170.181`, активны WireGuard `51820`, OpenVPN `1194`, VLESS `2053`; L2TP/PPTP не активны):**
+- **Аудит бюджетных роутеров под VPS (`109.248.213.211`, активны WireGuard `51820`, OpenVPN `1194`, VLESS `2053`; L2TP/PPTP не активны):**
   1. Всегда различать базовые и `Pro`/`v2.0` ревизии (например, `Tenda TX12 [2x LAN]` vs `TX12 Pro v2.0 [3x LAN]` — поисковики их смешивают).
   2. Модели **без** поддержки активных каналов VPS / OpenWrt (только PPTP/L2TP): `Huawei AX1 Plus`, `Xiaomi Mesh AC1200 (RD13)`, `Netis N3`, `Digma DWR-AC1202` (2 МБ Flash), `Mercusys AC12 V2`.
   3. Выбран и **куплен** роутер **`Cudy WR1300`** (MT7621AT, 1 Гбит/с WAN+4×LAN, USB 3.0, встроенный WireGuard и `VPN Policy`, реальная скорость WireGuard ~70–130 Мбит/с). Инструкция настройки: [CUDY_WR1300_VPN_SETUP.md](file:///C:/Codex/codex_kb/30_runbooks/CUDY_WR1300_VPN_SETUP.md).

@@ -3,7 +3,7 @@
 """
 scripts/mirror_vps_scripts.py
 Скрипт односессионного опроса и зеркалирования боевых скриптов с VPS в scripts/vps/:
-- Опрашивает хост 109.248.170.181 за 1 SSH-сессию (Anti-Ban & Token Economy).
+- Опрашивает хост 109.248.213.211 за 1 SSH-сессию (Anti-Ban & Token Economy).
 - Скачивает боевые скрипты из /Storage/, /root/, /usr/local/bin/, cron.
 - Сохраняет crontab в scripts/vps/vps_crontab.cron.
 - Создает манифест боевых скриптов VPS (scripts/vps/VPS_SCRIPTS_MANIFEST.md).
@@ -17,7 +17,7 @@ import paramiko
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-HOST = "109.248.170.181"
+HOST = "109.248.213.211"
 USER = "root"
 KEY_PATH = Path.home() / ".ssh" / "id_ed25519_wlisses"
 LOCAL_VPS_DIR = Path(r"C:\Codex\scripts\vps")
@@ -82,7 +82,7 @@ def mirror_scripts():
 
     # 3. Формируем манифест в scripts/vps/VPS_SCRIPTS_MANIFEST.md
     manifest_lines = [
-        "# Манифест боевых скриптов VPS (109.248.170.181)",
+        "# Манифест боевых скриптов VPS (109.248.213.211)",
         "",
         "> Автоматически синхронизировано из боевого контура за 1 сессию SSH.",
         f"> Всего выгружено скриптов: {len(downloaded)} + crontab.",

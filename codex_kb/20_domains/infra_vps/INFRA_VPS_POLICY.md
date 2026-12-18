@@ -1,7 +1,7 @@
 # Регламент безопасного деплоя, администрирования и защиты диска на VPS (Infra VPS Policy)
 
 > **Статус документа:** Непререкаемый устав системного администрирования, защиты от сбоев и правил выполнения команд на сервере VPS.  
-> **Сервер:** `109.248.170.181` (Ubuntu 22.04 LTS). Авторизация строго по SSH-ключу: `C:/Users/Artem/.ssh/id_ed25519_wlisses` под root. Вход по паролю отключен.  
+> **Сервер:** `109.248.213.211` (Ubuntu 22.04 LTS). Авторизация строго по SSH-ключу: `C:/Users/Artem/.ssh/id_ed25519_wlisses` под root. Вход по паролю отключен.  
 > **Связанные навыки:** [linux](file:///C:/Users/Артем/.gemini/config/skills/linux/SKILL.md), [infra_management](file:///C:/Users/Артем/.gemini/config/skills/infra_management/SKILL.md).
 > **Аварийный регламент (DRP):** [VPS_DISASTER_RECOVERY_RUNBOOK.md](file:///C:/Codex/codex_kb/30_runbooks/VPS_DISASTER_RECOVERY_RUNBOOK.md).
 
@@ -32,7 +32,7 @@
 
 ## 2. Группировка команд и защита от бана (Anti-Ban & Token Economy)
 - **Лимит SSH:** Не более 3 SSH-подключений в минуту.
-- **SSH Non-Interactive Invariant:** Авторизация настроена в `~/.ssh/config` под алиасом `vps` (`109.248.170.181`) с ключом `~/.ssh/id_ed25519_wlisses`, `BatchMode yes`, `ConnectTimeout 10`. Вызовы через SSH/SCP обязаны использовать алиас `vps` или флаги `-o BatchMode=yes -o ConnectTimeout=10` для исключения интерактивных зависаний.
+- **SSH Non-Interactive Invariant:** Авторизация настроена в `~/.ssh/config` под алиасом `vps` (`109.248.213.211`) с ключом `~/.ssh/id_ed25519_wlisses`, `BatchMode yes`, `ConnectTimeout 10`. Вызовы через SSH/SCP обязаны использовать алиас `vps` или флаги `-o BatchMode=yes -o ConnectTimeout=10` для исключения интерактивных зависаний.
 - Объединять последовательные команды в одну цепочку (через `&&` или `;`) или упаковывать в один bash-скрипт и передавать за один вызов `scp`, исполняя за один вызов `ssh`.
 
 ### 2.1. Единый реестр SSH-ключей и маршрутизации Git (SSH Keys & Git Routing Index)
@@ -40,7 +40,7 @@
 | Ключ (файл на ПК) | Хост в `~/.ssh/config` | Порт | Пользователь | Назначение / Права доступа |
 |---|---|---|---|---|
 | `~/.ssh/id_ed25519` | `github.com`, `ssh.github.com` | 443 | `git` | Основной аккаунт Артема (`artem9119130838-glitch`). Монорепозиторий компании `codex-work.git`. |
-| `~/.ssh/id_ed25519_wlisses` | `vps` (`109.248.170.181`) | 22 | `root` | Боевой сервер VPS (`109.248.170.181`). Доступ под `root`, вход по паролю отключен. |
+| `~/.ssh/id_ed25519_wlisses` | `vps` (`109.248.213.211`) | 22 | `root` | Боевой сервер VPS (`109.248.213.211`). Доступ под `root`, вход по паролю отключен. |
 | `~/.ssh/id_ed25519_wlisses` | `wlisses.github.com` | 443 | `git` | Разработчик Михаил (`wlissespanchame370-cyber`). Доступ к репозиторию `wecom-bitrix-gateway`. |
 | `~/.ssh/id_n8n_email_ai` | — | — | — | Сервисный ключ контуров автоматизации n8n и email-ai. |
 
@@ -169,7 +169,7 @@
    * При диагностике зависаний 1С обязательно проверять зависшие сокеты `ss -tapn | grep rphost` на статус `SYN-SENT` (известные недоступные из КЗ домены: `oauth.bitrix.info`, `1c-edo.ru`, `npchk.nalog.gov.ru`).
 5. **Прокси платформы 1С на Linux (`inetcfg.xml` и `ConfLocation`):**
    * В `8.5.1.1150` файл `/opt/1cv8/x86_64/8.5.1.1150/conf/conf.cfg` задаёт `ConfLocation=/opt/1cv8/conf`. Поэтому `inetcfg.xml` обязан находиться именно в `/opt/1cv8/conf/inetcfg.xml` (а не только в каталоге версии).
-   * Для работы 1С:Диалог (`1cdialog.com`) и облака `1c.ru` в `/etc/systemd/system/srv1cv8-8.5.1.1150.service.d/override.conf` дополнительно задаются `HTTP_PROXY=http://127.0.0.1:3129`, `HTTPS_PROXY=http://127.0.0.1:3129`, `NO_PROXY=localhost,127.0.0.1,10.10.0.0/16,192.168.0.0/16,109.248.170.181`.
+   * Для работы 1С:Диалог (`1cdialog.com`) и облака `1c.ru` в `/etc/systemd/system/srv1cv8-8.5.1.1150.service.d/override.conf` дополнительно задаются `HTTP_PROXY=http://127.0.0.1:3129`, `HTTPS_PROXY=http://127.0.0.1:3129`, `NO_PROXY=localhost,127.0.0.1,10.10.0.0/16,192.168.0.0/16,109.248.213.211`.
 6. **Резервный канал сотрудников (`3x-ui` VLESS-Reality, `2053/tcp`):**
    * При ТСПУ-троттлинге UDP `51820` (WireGuard) у удалённых сотрудников используется канонический скрипт `projects/server_ops/scripts/manage_3xui_vless.py` (`--dry-run` / `--apply`, автоматический бэкап `x-ui.db`) и инструкция `projects/server_ops/VLESS_HAPP_INSTRUCTION.md`. В клиенте Happ ссылки `vless://` добавляются через `Ctrl+V` / «Вставить из буфера обмена» (не в «URL подписки»).
 7. **Локальный маршрутизатор Squid (`:3129`) и обратимый туннель `mail.hostland.ru`:**

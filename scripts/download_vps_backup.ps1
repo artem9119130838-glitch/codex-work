@@ -1,5 +1,5 @@
 # Конфигурация
-$VpsIp = "109.248.170.181"
+$VpsIp = "109.248.213.211"
 $VpsUser = "root"
 $SshKey = "$env:USERPROFILE\.ssh\id_ed25519_wlisses"
 $LocalBackupDir = "D:\server-backups"

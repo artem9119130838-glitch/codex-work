@@ -11,9 +11,9 @@ if git remote get-url origin >/dev/null 2>&1; then
     git pull origin main >> "$LOG_FILE" 2>&1 || true
 fi
 
-# Точечный перезапуск только контейнера tender-rag-api
-echo "Rebuilding and restarting tender-rag-api-prod..." >> "$LOG_FILE"
-docker-compose -f docker-compose.prod.yml up -d --build --no-deps api >> "$LOG_FILE" 2>&1
+# Точечный перезапуск контейнеров tender-rag-api и tender-worker
+echo "Rebuilding and restarting tender-rag-api-prod and tender-worker-prod..." >> "$LOG_FILE"
+docker-compose -f docker-compose.prod.yml up -d --build --no-deps api worker >> "$LOG_FILE" 2>&1
 
 sleep 3
 HEALTH=$(curl -s http://127.0.0.1:8000/health || echo "HEALTH_CHECK_FAILED")

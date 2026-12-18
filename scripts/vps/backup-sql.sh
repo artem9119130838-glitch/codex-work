@@ -39,7 +39,7 @@ do
         # If failed, clean up incomplete target directory to protect disk
         rm -rf -- "${target_dir}"
         curl -s -X POST -H "Content-Type: application/json" \
-          -d "{\"text\":\"⚠️ [VPS 1C Alert] Ошибка создания бэкапа базы '${base_name}' на сервере 109.248.170.181!\"}" \
+          -d "{\"text\":\"⚠️ [VPS 1C Alert] Ошибка создания бэкапа базы '${base_name}' на сервере 109.248.213.211!\"}" \
           "${webhook_url}" > /dev/null
     fi
 done

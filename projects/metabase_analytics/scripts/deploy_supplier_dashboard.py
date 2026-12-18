@@ -37,7 +37,7 @@ def load_env_candidates():
 
 load_env_candidates()
 
-METABASE_URL = os.environ.get("METABASE_URL", "http://109.248.170.181:3000").rstrip("/")
+METABASE_URL = os.environ.get("METABASE_URL", "http://109.248.213.211:3000").rstrip("/")
 ADMIN_EMAIL = os.environ.get("METABASE_ADMIN_EMAIL", "admin@tender-rag.local")
 ADMIN_PASSWORD = os.environ.get("METABASE_ADMIN_PASSWORD", "Artem12345")
 

@@ -2,7 +2,7 @@
 
 ## Identity
 
-- Public IP: `109.248.170.181`
+- Public IP: `109.248.213.211`
 - Ubuntu: `20.04 LTS`
 - Hostname observed: `server`
 - Role: production-like server for 1C, PostgreSQL/Postgres Pro, Apache, Docker/n8n, WireGuard, OpenVPN.
@@ -110,7 +110,7 @@ sudo systemctl reload apache2
 ## Docker / Metabase
 
 - **Статус**: Активен. Запущен в Docker (порт 3000).
-- **URL**: `http://109.248.170.181:3000/auth/login`
+- **URL**: `http://109.248.213.211:3000/auth/login`
 - **Путь к данным**: `/Storage/docker/metabase_data`
 - **База данных H2**: `/Storage/docker/metabase_data/metabase.db/metabase.db.mv.db`
 - **Учетные записи**:
@@ -134,7 +134,7 @@ sudo systemctl reload apache2
 - **Демон автодеплоя по Webhook**:
   - Служба: `tender-webhook-deploy.service` (скрипт `/opt/scripts/tender_webhook_deploy.py`, порт `9876`).
   - Секретный токен: `tender_deploy_sec_9119130838_wlisses` (заголовок `X-Deploy-Token`).
-  - Триггер: `curl -X POST http://109.248.170.181:9876/ -H "X-Deploy-Token: tender_deploy_sec_9119130838_wlisses"`.
+  - Триггер: `curl -X POST http://109.248.213.211:9876/ -H "X-Deploy-Token: tender_deploy_sec_9119130838_wlisses"`.
 
 
 ## Storage

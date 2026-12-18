@@ -17,7 +17,7 @@
 | Политика | Описание | Шлюз по умолчанию (`0.0.0.0/0`) | Особенности и назначение |
 |---|---|---|---|
 | **Основная (Default)** | Провайдер РФ (PPPoE0) | `PPPoE0` (Россия) | Выборочная маршрутизация по FQDN (`domain-list0`–`domain-list7`) через `Wireguard1` |
-| **Policy1** | «Казахстан» | `Wireguard1` (`keenetic-kz`) | **Полный туннель (Full-Tunnel)** всего трафика через сервер в Казахстане (`109.248.170.181`) |
+| **Policy1** | «Казахстан» | `Wireguard1` (`keenetic-kz`) | **Полный туннель (Full-Tunnel)** всего трафика через сервер в Казахстане (`109.248.213.211`) |
 | **Policy0** | «Amnezia VPN» | `PPPoE0` + точечные маршруты | Резервный туннель Amnezia / Wireguard |
 | **Policy2** | «VPN» | `PPPoE0` + точечные маршруты | Служебная политика |
 
@@ -26,7 +26,7 @@
 ## 3. VPN-интерфейсы
 
 ### Wireguard1 (`keenetic-kz`) — Боевой туннель Казахстан
-- **Удаленный эндпоинт**: `109.248.170.181:51820` (VPS в Казахстане)
+- **Удаленный эндпоинт**: `109.248.213.211:51820` (VPS в Казахстане)
 - **Внутренний IP клиента**: `10.10.0.3/32`
 - **Шлюз / Сервер VPN**: `10.10.0.1`
 - **Статус**: Up (online, handshake активен)
@@ -95,7 +95,7 @@
 - `domain-list3` (**WhatsApp / Meta**): `whatsapp.com`, `whatsapp.net`, `fbcdn.net`, `facebook.com` -> `Wireguard1`
 - `domain-list4` (**Unsorted**): `rutracker.org`, `binance.com`, `proton.me`, `github.com` -> `Wireguard1`
 - `domain-list5` (**Gemini KZ**): `gemini.google.com`, `aistudio.google.com`, `generativelanguage.googleapis.com`, `ai.google.dev`, `alkalimakersuite-pa.clients6.google.com`, `makersuite.google.com`, `bard.google.com`, `clients6.google.com`, `clients4.google.com`, `waa-pa.clients6.google.com`, `people-pa.clients6.google.com`, `signaler-pa.clients6.google.com`, `proactivebackend-pa.googleapis.com`, `ogs.google.com`, `onegoogle.com`, `labs.google`, `content.googleapis.com`, `apis.google.com`, `lh3.googleusercontent.com` -> `Wireguard1`
-- *(Примечание от 2026-12-01: системный DNS в профиле `System` работает через `8.8.8.8` по UDP 53; при блокировке IP `109.248.170.181` со стороны Google Gemini требуется либо доп. IP на VPS через `SNAT`, либо Happ EU).*
+- *(Примечание от 2026-12-01: системный DNS в профиле `System` работает через `8.8.8.8` по UDP 53; при блокировке IP `109.248.213.211` со стороны Google Gemini требуется либо доп. IP на VPS через `SNAT`, либо Happ EU).*
 - `domain-list6` (**Google direct**): `google.com`, `accounts.google.com`, `gstatic.com` -> `PPPoE0`
 - `domain-list7` (**Telegram**): `telegram.org`, `t.me`, `telegram-cdn.org`, подсети `91.108.0.0/16`, `149.154.0.0/16`
 
