@@ -90,6 +90,7 @@
 | **«добавь лидов на реанимацию [N]»** | `py projects/lead_reactivation/scripts/ingest_1c_cold_leads.py --batch-size [N]` | **Dry-run**. Дозированный импорт спящих лидов 1С в DWH. См. [LEAD_REACTIVATION_POLICY.md](file:///C:/Codex/projects/lead_reactivation/LEAD_REACTIVATION_POLICY.md). |
 | **«kpi китайских менеджеров»** | `py projects/1c_odata/scripts/build_china_kpi_erf.py` | Сборка отчета снабжения КНР (1% CNY). См. [ERP_1C_POLICY.md](file:///C:/Codex/projects/1c_odata/ERP_1C_POLICY.md). |
 | **«прочитай документ [файл/папка]»** | `py scripts/inspect_doc.py --file [путь] [--stdout]` | Инспекция PDF, Word DOCX, Excel XLSX, картинок в UTF-8. См. [SKILL.md](file:///C:/Users/Артем/.gemini/config/skills/session_management/SKILL.md). |
+| **«сделай кп по сделке [ID/ссылка]»** | `py projects/1c_odata/scripts/generate_kp_from_b24_task.py --deal-id [ID]` ➔ `export_kp_excel_to_word_pdf.py` | **2 этапа** (Excel ➔ проверка ➔ Word+PDF). См. [CLIENT_KP_PIPELINE_POLICY.md](file:///C:/Codex/projects/1c_odata/CLIENT_KP_PIPELINE_POLICY.md). |
 
 > **Explicit Scope Guard:** Если в командах обработки данных не указаны обязательные параметры (сотрудник, ящик, лимит, период) — запросить уточнение у пользователя!
 
