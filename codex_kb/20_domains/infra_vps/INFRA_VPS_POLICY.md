@@ -147,7 +147,7 @@
   3. `metabase.db.mv.db` (47 МБ) — H2 база дашбордов, карт и настроек Metabase;
   4. `n8n_database.sqlite` (2 МБ) — SQLite база рабочих сценариев n8n;
   5. `tender_rag_api_src.tar.gz` (91 МБ) — полный архив исходного кода Tender RAG;
-  6. `wecom_gateway_full.tar.gz` (50 КБ) — шлюз WeCom-Bitrix;
+  6. `wecom_gateway_full.tar.gz` (50 КБ) — шлюз WeCom-Bitrix (актуальный боевой релиз на `:8002`: Спринт 2 `192258d` от `2026-12-10`, бэкапы `.env.bak_20261210` и `wecom_gateway.db.bak_20261210`, упаковка с локального SSH-клона через `projects/server_ops/scripts/pack_wecom_gateway.py` с подменой `docker-compose.yml` на `"3.3"` и хотфиксом `from typing import Optional` в `app/api/routers/wecom.py` до правки в upstream);
   7. `envs/` — все боевые файлы переменных окружения (`tender-rag-api`, `email_ai`, `metabase`, `n8n`).
 - **Протокол восстановления (Disaster Recovery):**
   1. Базы PostgreSQL: `pg_restore -U <user> -d <dbname> --clean --if-exists <dump_file>`.
@@ -162,7 +162,7 @@
 1. **Swap-инвариант:** Файл подкачки `/Storage/swap0` (10 ГБ, права `0600`) смонтирован в `/etc/fstab` без посторонних символов (`swapon --show` обязан показывать `10G`).
 2. **Аппаратные лимиты `srv1cv8-8.5.1.1150.service`:** В `/etc/systemd/system/srv1cv8-8.5.1.1150.service.d/override.conf` закреплены `MemoryHigh=4.0G`, `MemoryMax=5.0G`, `Restart=always`.
 3. **Автономный сторож и ночная гигиена:**
-   * `projects/server_ops/scripts/watchdog_1c.sh` ➔ `/Storage/watchdog_1c.sh` запускается каждые 5 минут (`*/5 * * * *` с `flock`), используя явный `PATH` и `/sbin/swapon`. При `rphost > 3.2 ГБ` или `available RAM < 500 МБ` перезапускает 1С и шлёт алерт.
+   * `projects/server_ops/scripts/watchdog_1c.sh` ➔ `/Storage/watchdog_1c.sh` запускается каждые 5 минут (`*/5 * * * *` с `flock`), используя явный `PATH` и `/sbin/swapon`. При `rphost > 3.2 ГБ` или `available RAM < 500 МБ` перезапускает 1С и шлёт алерт. Дополнительно через `rac` (данные доступа на VPS в `/etc/1c_watchdog.env`, права `600`) каждые 5 минут завершает забытые пользовательские сеансы 1С с простоем >30 мин (`IDLE_LIMIT_SEC=1800`), не затрагивая фоновые задания (`BackgroundJob`, `JobScheduler`).
    * Ежедневная плановая ротация 1С в `04:30 МСК` (`30 1 * * *` UTC).
 4. **Сетевой таймаут и GeoIP-блокировки (KZ VPS):**
    * В `/etc/sysctl.d/99-1c-network.conf` закреплено `net.ipv4.tcp_syn_retries=3` (~15 сек вместо 127 сек), исключая многоминутное зависание `rphost` при сбросе пакетов внешними серверами.
@@ -174,6 +174,7 @@
    * При ТСПУ-троттлинге UDP `51820` (WireGuard) у удалённых сотрудников используется канонический скрипт `projects/server_ops/scripts/manage_3xui_vless.py` (`--dry-run` / `--apply`, автоматический бэкап `x-ui.db`) и инструкция `projects/server_ops/VLESS_HAPP_INSTRUCTION.md`. В клиенте Happ ссылки `vless://` добавляются через `Ctrl+V` / «Вставить из буфера обмена» (не в «URL подписки»).
 7. **Локальный маршрутизатор Squid (`:3129`) и обратимый туннель `mail.hostland.ru`:**
    * **Squid (`:3129`):** `/etc/squid/squid.conf` (`cache deny all`, `cache_mem 8 MB`, защищён `iptables` от внешнего мира, только `127.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) перенаправляет через `195.239.140.59:3128` исключительно `.bitrix24.ru`, `.1c.ru`, `.1cdialog.com`, оставляя зарубежные API (Gemini, OpenAI, Telegram) на прямом канале VPS. Подключён в `n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon` и `crontab`.
+   * **Инвариант `NO_PROXY` для Node.js (`n8n` / `n8n-eng`):** Библиотека `axios` в Node.js не распознаёт CIDR-маски (`10.0.0.0/8`) и чувствительна к регистру. Для локальных сервисов (например, парсера `10.10.0.1:8000`) обязательно указывать точные IP-адреса (`10.10.0.1`) и дублировать `NO_PROXY` в `no_proxy` (в нижнем регистре), иначе Squid отбивает внутренние запросы с `403 ERR_ACCESS_DENIED`.
    * **Почтовый туннель (`hostland-mail-tunnel.service`):** `/usr/local/bin/hostland_mail_tunnel.py` слушает `127.0.0.1` и `172.17.0.1` на портах `465, 587, 993, 995` и пробрасывает TCP через `CONNECT` на `195.239.140.59:3128` (`mail.hostland.ru` привязан в `/etc/hosts` с маркером `# hostland-tunnel-temp` и в `extra_hosts` у `n8n`/`n8n-eng`).
    * **Откат почтового туннеля (при восстановлении прямого маршрута хостингом):**
      `systemctl disable --now hostland-mail-tunnel.service && sed -i '/hostland-tunnel-temp/d' /etc/hosts && sed -i '/mail\.hostland\.ru/d' /Storage/docker/n8n/docker-compose.yml /Storage/docker/n8n-eng/docker-compose.yml` и пересоздать `n8n` / `n8n-eng` (`docker-compose up -d`).
