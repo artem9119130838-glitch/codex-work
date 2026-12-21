@@ -147,7 +147,7 @@
   3. `metabase.db.mv.db` (47 МБ) — H2 база дашбордов, карт и настроек Metabase;
   4. `n8n_database.sqlite` (2 МБ) — SQLite база рабочих сценариев n8n;
   5. `tender_rag_api_src.tar.gz` (91 МБ) — полный архив исходного кода Tender RAG;
-  6. `wecom_gateway_full.tar.gz` (50 КБ) — шлюз WeCom-Bitrix (актуальный боевой релиз на `:8002`: Спринт 2 `192258d` от `2026-12-10`, бэкапы `.env.bak_20261210` и `wecom_gateway.db.bak_20261210`, упаковка с локального SSH-клона через `projects/server_ops/scripts/pack_wecom_gateway.py` с подменой `docker-compose.yml` на `"3.3"` и хотфиксом `from typing import Optional` в `app/api/routers/wecom.py` до правки в upstream);
+  6. `wecom_gateway_full.tar.gz` (50 КБ) — шлюз WeCom-Bitrix (на `:8002` развёрнут Спринт 2 `192258d` от `2026-12-10` с бэкапами `.env.bak_20261210` и `wecom_gateway.db.bak_20261210`; упаковка выполняется через `projects/server_ops/scripts/pack_wecom_gateway.py`; в upstream Михаила правки `Optional` и `"3.3"` уже внесены в `5c47553`, актуальный `HEAD` на `2026-12-20` — `ef9568b` с авто-поллером Группы 14);
   7. `envs/` — все боевые файлы переменных окружения (`tender-rag-api`, `email_ai`, `metabase`, `n8n`).
 - **Протокол восстановления (Disaster Recovery):**
   1. Базы PostgreSQL: `pg_restore -U <user> -d <dbname> --clean --if-exists <dump_file>`.
