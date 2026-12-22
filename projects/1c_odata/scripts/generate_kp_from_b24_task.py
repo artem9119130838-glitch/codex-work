@@ -380,12 +380,23 @@ $excel.DisplayAlerts = $false
 try {
     $wb = $excel.Workbooks.Open($env:KP_TEMPLATE_PATH, 0, $true)
     $ws = $wb.Worksheets.Item(1)
-    # Clear sample values in B3:E23 without touching formulas in F:K or formatting
+    # Clear sample values in B3:E23 and L3:L23 without touching formulas in F:K or formatting
     for ($r = 3; $r -le 23; $r++) {
         $ws.Cells.Item($r, 2).ClearContents()
         $ws.Cells.Item($r, 3).ClearContents()
         $ws.Cells.Item($r, 4).ClearContents()
         $ws.Cells.Item($r, 5).ClearContents()
+        $ws.Cells.Item($r, 12).ClearContents()
+    }
+    $hasLead = $false
+    foreach ($item in $rows) {
+        if ($item.PSObject.Properties.Name -contains "lead_time" -and $item.lead_time) { $hasLead = $true; break }
+    }
+    if ($hasLead) {
+        $ws.Cells.Item(2, 11).Copy() | Out-Null
+        $ws.Cells.Item(2, 12).PasteSpecial(-4122) | Out-Null
+        $ws.Cells.Item(2, 12).Value2 = "Срок поставки"
+        $ws.Columns.Item(12).ColumnWidth = 24
     }
     for ($i = 0; $i -lt $rows.Count; $i++) {
         $r = 3 + $i
@@ -394,6 +405,11 @@ try {
         $ws.Cells.Item($r, 3).Value2 = [string]$item.article
         $ws.Cells.Item($r, 4).Value2 = [double]$item.qty
         $ws.Cells.Item($r, 5).Value2 = [double]$item.price_cny
+        if ($hasLead -and $item.lead_time) {
+            $ws.Cells.Item($r, 3).Copy() | Out-Null
+            $ws.Cells.Item($r, 12).PasteSpecial(-4122) | Out-Null
+            $ws.Cells.Item($r, 12).Value2 = [string]$item.lead_time
+        }
     }
     $excel.CalculateFull()
     if (Test-Path $env:KP_OUTPUT_PATH) { Remove-Item -Force $env:KP_OUTPUT_PATH }
