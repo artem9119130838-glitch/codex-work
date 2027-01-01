@@ -480,21 +480,21 @@ class LLMService:
                     # Охват всех возможных типов задач суммаризации
                     is_summary_task = "summary" in request_type or request_type in ("contact_summary", "company_summary", "client_intelligence_summary")
 
-                    # 3. Общий стоп-лосс на все вызовы DeepSeek (50 в сутки)
-                    if total_count >= 50:
-                        logger.warning(f"DeepSeek total daily safety budget limit of 50 reached today ({today_str}). Skipping DeepSeek provider.")
+                    # 3. Общий стоп-лосс на все вызовы DeepSeek (200 в сутки)
+                    if total_count >= 200:
+                        logger.warning(f"DeepSeek total daily safety budget limit of 200 reached today ({today_str}). Skipping DeepSeek provider.")
                         active_pos += 1
                         attempt += 1
                         continue
 
-                    # 4. Отдельный лимит экономии на фоновую суммаризацию почты (макс. 20 в сутки)
-                    if is_summary_task and summary_count >= 20:
-                        logger.warning(f"DeepSeek summary safety budget limit of 20 reached today ({today_str}). Skipping DeepSeek for summary '{request_type}'. Waiting for free Gemini reset.")
+                    # 4. Отдельный лимит экономии на фоновую суммаризацию почты (макс. 100 в сутки)
+                    if is_summary_task and summary_count >= 100:
+                        logger.warning(f"DeepSeek summary safety budget limit of 100 reached today ({today_str}). Skipping DeepSeek for summary '{request_type}'. Waiting for free Gemini reset.")
                         active_pos += 1
                         attempt += 1
                         continue
                         
-                    logger.info(f"Calling DeepSeek API (index: {current_idx}, model: deepseek-chat, daily_count: {total_count}/50)...")
+                    logger.info(f"Calling DeepSeek API (index: {current_idx}, model: deepseek-chat, daily_count: {total_count}/200)...")
                     response_format = {"type": "json_object"} if mime_type == "application/json" else None
                     system_prompt = "You are a professional B2B assistant. Respond in JSON format matching the requested schema."
                     if mime_type == "application/json" and schema:
@@ -563,7 +563,7 @@ class LLMService:
                         usage_data[today_str] = day_stats
                         with open(usage_file, "w", encoding="utf-8") as uf:
                             json.dump(usage_data, uf, ensure_ascii=False, indent=2)
-                        logger.info(f"Incremented DeepSeek daily count: total={new_total}/50, summary={new_summary}/20.")
+                        logger.info(f"Incremented DeepSeek daily count: total={new_total}/200, summary={new_summary}/100.")
                     except Exception as e_save:
                         logger.warning(f"Failed to save DeepSeek usage counter to disk (in-memory guard active): {e_save}")
                         
