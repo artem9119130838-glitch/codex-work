@@ -76,7 +76,6 @@
 | Триггер / Команда | Боевой канонический скрипт | Регламент / Манифест (Читать TOC 1–35) |
 |---|---|---|
 | **«конец чата»** (`/compress`, `!конец`) | `py scripts/session_compress.py` | Zero-Prose. Синхронизация правил, `.ai/SESSION_SUMMARY.md`, git push. |
-| **«почисти и проверь мой ПК»** | `py scripts/check_and_clean_pc.py` | Диагностика GPU, MPO, диска. См. [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md). |
 | **«полная ревизия и форматирование гравити»** | `py scripts/full_gravity_audit.py` | Сканирование контуров, отсев vendor, пересборка `SCRIPTS_CATALOG.md`. |
 | **«follow up deals today»** | `py projects/1c_odata/scripts/process_deals_without_activities.py` | **Dry-run**. Белый список PDF, кулдаун 7 дн. См. [FOLLOWUP_PROCESS_POLICY.md](file:///C:/Codex/projects/1c_odata/FOLLOWUP_PROCESS_POLICY.md). |
 | **«обработай лидов [ящик/лид] [ответственный]»** | `py projects/1c_odata/scripts/process_b24_inbound_leads.py` | **Dry-run**. Квалификация, CRM и снабжение КНР. См. [LEAD_PROCESSING_POLICY.md](file:///C:/Codex/projects/1c_odata/LEAD_PROCESSING_POLICY.md). |
@@ -113,8 +112,7 @@
 | Тендеры, снабжение, закупки, сделки, задачи, сотрудники (Александра, Азат, КНР) | **Тендер-Снабжение SLA** | [TENDER_SUPPLY_SLA_POLICY.md](file:///C:/Codex/codex_kb/20_domains/tenders/TENDER_SUPPLY_SLA_POLICY.md) |
 | Китай, фабрика, снабжение, металлоизделия, трубы/штоки, закупщицы КНР | **Снабжение КНР** | [CHINA_SUPPLY_POLICY.md](file:///C:/Codex/codex_kb/20_domains/china_supply/CHINA_SUPPLY_POLICY.md) |
 | VPS, сервер, docker, nginx, порт | **VPS & DevOps** | [INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md) |
-| Victus, Xbox, роутер, техника, GPU | **Личная техника & Victus** | [VICTUS_HARDWARE_POLICY.md](file:///C:/Codex/codex_kb/20_domains/hardware_victus/VICTUS_HARDWARE_POLICY.md) |
-| Путешествия, билеты, маршруты, Шри-Ланка | **Путешествия** | [TRAVEL_POLICY.md](file:///C:/Codex/codex_kb/20_domains/travel/TRAVEL_POLICY.md) |
+| Личные вопросы (путешествия, Шри-Ланка, Мальдивы, Victus, Xbox, роутер, медицина, телефон) | **Личный контур** | [codex_personal/AGENTS.md](file:///C:/Codex/codex_personal/AGENTS.md) |
 | Metabase, дашборд, воронка, SQL | **Аналитика BI** | [METABASE_ANALYTICS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/analytics/METABASE_ANALYTICS_POLICY.md) |
 | Аварии, сбои бюджета, инциденты LLM | **Архитектура & Контроль** | [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) |
 

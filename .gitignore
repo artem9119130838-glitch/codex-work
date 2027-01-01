@@ -36,6 +36,9 @@ out.csv
 *.ffs_tmp
 sync.ffs_lock
 
+# Personal isolated contour (never mixed with work repo)
+codex_personal/
+
 # Infrastructure Registry (contains secrets)
 infrastructure_registry/
 
