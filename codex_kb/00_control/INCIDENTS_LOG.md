@@ -39,6 +39,7 @@
 | **INC-2026-07-13** | 13.07.2026 *(бэкпорт 05.12.2026)* | Обнуление файла при перекодировании UTF-8 BOM на месте, ошибка `ЕСТЬNULL(...).Поле` и размножение сумм в 1С СКД (`KPIМенеджеров.erf`), выпадение батчей LLM API |
 | **INC-2026-12-07** | 07.12.2026 | Падение запуска агента Antigravity (`uri: "C:\\Codex": unknown uri scheme`) в дубле проекта и наследие `E:\Codex_Work` в `n8n_email_ai` |
 | **INC-2026-12-07-02** | 05–07.12.2026 | Раздувание `rphost` 1С (>3.2 ГБ) от зависших сеансов/минутного `BackgroundJob` в `buh` и `403` от Squid в `n8n-eng` из-за CIDR в `NO_PROXY` |
+| **INC-2026-12-28** | 28.12.2026 | Зависание однопоточного webhook автодеплоя `:9876` (`CLOSE-WAIT`), рассинхрон путей деплоя Tender RAG и `503 Gemini HTTP 400` на `:8000/health` |
 
 ---
 
@@ -704,6 +705,22 @@
 * **Принятые меры и правила:**
   1. Контакты менеджеров и руководства СПб-филиала/ДО «Гражданский проспект» ПСБ (Николаева Е.В., Сычёва И.О., Чернобривец М.М., Якименко Г.Ф., Федяинова К.А.) зафиксированы в [TENDER_SUPPLY_SLA_POLICY.md](file:///C:/Codex/codex_kb/20_domains/tenders/TENDER_SUPPLY_SLA_POLICY.md) и переданы ответственному в задачу №6598.
   2. При открытии ОБС по ГОЗ предварительно проверять актуальность паспорта директора в банке, наличие кодового слова/доверенности у бухгалтера и качество всех страниц скана договора.
+
+---
+
+## 42. Инцидент INC-2026-12-28: Зависание webhook `:9876`, рассинхрон автодеплоя Tender RAG и `503` Gemini API
+
+* **Дата и контекст:** 28 декабря 2026 г. (VPS `109.248.213.211`, контур `/home/mikhail/tender-rag-api`).
+* **Симптомы:**
+  1. После миграции VPS автодеплой по cron (`*/2 * * * *`) тянул изменения в неиспользуемый `/root/tender-rag-api` и перезапускал только `tender-rag-api-prod` без `tender-worker-prod`, а webhook на порту `9876` (`/usr/local/bin/deploy-tender.sh`) тянул `origin main` вместо `mikhail-origin/main` и всегда пересобирал образ.
+  2. Локальный запрос `curl http://127.0.0.1:9876/health` зависал по таймауту.
+  3. `http://127.0.0.1:8000/health` возвращал `HTTP 503` (`Gemini API Error / Timeout - Gemini API returned HTTP 400`).
+* **Первопричины:**
+  1. Однопоточный `http.server.HTTPServer` в `/opt/scripts/tender_webhook_deploy.py` блокировался открытыми `CLOSE-WAIT` соединениями от внешних сканеров на публичном интерфейсе `0.0.0.0:9876`.
+  2. После переезда боевого контура в `/home/mikhail/tender-rag-api` не были синхронизированы `crontab` и `/usr/local/bin/deploy-tender.sh`.
+* **Принятые меры и правила:**
+  1. `/usr/local/bin/deploy-tender.sh` переведён на `/home/mikhail/tender-rag-api` (`mikhail-origin/main`, `git pull --ff-only`, `py_compile`, умный `--build` только при изменении зависимостей/Dockerfile/compose, иначе рестарт `tender-rag-api-prod` и `tender-worker-prod`), `crontab` переключён на этот скрипт.
+  2. `tender-webhook-deploy.service` перезапущен (`200 OK` на `:9876/health`). Рекомендуется перевести `HTTPServer` на `ThreadingHTTPServer` или ограничить порт `9876` через `ufw`/прокси, а также проверить ключ/прокси Gemini в `.env` `tender-rag-api`.
 
 
 

@@ -20,6 +20,7 @@
 12. [Суточный сторож CRM и мониторинг массовых изменений](#12-суточный-сторож-crm-и-мониторинг-массовых-изменений-b24_daily_audit_guard)
 13. [Регламент полного автономного бэкапа VPS и план восстановления](#13-регламент-полного-автономного-бэкапа-vps-и-план-восстановления)
 14. [Защита памяти 1С (cgroup + Watchdog), Swap и сетевые таймауты](#14-защита-памяти-1с-cgroup--watchdog-swap-и-сетевые-таймауты)
+15. [Автодеплой Tender RAG (`/home/mikhail/tender-rag-api`)](#15-автодеплой-tender-rag-homemikhailtender-rag-api)
 
 ---
 
@@ -178,6 +179,19 @@
    * **Почтовый туннель (`hostland-mail-tunnel.service`):** `/usr/local/bin/hostland_mail_tunnel.py` слушает `127.0.0.1` и `172.17.0.1` на портах `465, 587, 993, 995` и пробрасывает TCP через `CONNECT` на `195.239.140.59:3128` (`mail.hostland.ru` привязан в `/etc/hosts` с маркером `# hostland-tunnel-temp` и в `extra_hosts` у `n8n`/`n8n-eng`).
    * **Откат почтового туннеля (при восстановлении прямого маршрута хостингом):**
      `systemctl disable --now hostland-mail-tunnel.service && sed -i '/hostland-tunnel-temp/d' /etc/hosts && sed -i '/mail\.hostland\.ru/d' /Storage/docker/n8n/docker-compose.yml /Storage/docker/n8n-eng/docker-compose.yml` и пересоздать `n8n` / `n8n-eng` (`docker-compose up -d`).
+
+---
+
+## 15. Автодеплой Tender RAG (`/home/mikhail/tender-rag-api`)
+
+* **Боевой каталог:** `/home/mikhail/tender-rag-api` (симлинк на `/Storage/home/mikhail/tender-rag-api`), ветка `mikhail-origin/main`.
+* **Единый скрипт деплоя:** `/usr/local/bin/deploy-tender.sh` (бэкап: `/usr/local/bin/deploy-tender.sh.bak`), лог: `/var/log/tender-deploy.log`.
+  * Сверяет `HEAD` с `mikhail-origin/main`; при отсутствии новых коммитов сразу завершается без рестарта.
+  * Подтягивает изменения через `git pull --ff-only mikhail-origin main` и проверяет синтаксис (`python3 -m py_compile app/main.py app/services/*.py`).
+  * Если изменились `requirements*`, `Dockerfile*` или `docker-compose*` — выполняет `docker-compose -f docker-compose.prod.yml up -d --build --no-deps api worker`; иначе — быстрый `docker restart tender-rag-api-prod tender-worker-prod`.
+* **Каналы запуска:**
+  1. **Cron (`*/2 * * * *`):** `/usr/bin/flock -n /tmp/auto_deploy.lock /usr/bin/timeout -k 10 300 /usr/local/bin/deploy-tender.sh > /dev/null 2>&1` (старый путь `/root/tender-rag-api/scripts/auto_deploy.sh` отключён 28.12.2026).
+  2. **Webhook (`:9876`):** `tender-webhook-deploy.service` (`/opt/scripts/tender_webhook_deploy.py`) принимает POST с токеном и вызывает `/usr/local/bin/deploy-tender.sh`. При зависании в `CLOSE-WAIT` перезапускается через `systemctl restart tender-webhook-deploy.service`.
 
 
 
