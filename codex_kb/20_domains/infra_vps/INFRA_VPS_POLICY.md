@@ -179,6 +179,12 @@
    * **Почтовый туннель (`hostland-mail-tunnel.service`):** `/usr/local/bin/hostland_mail_tunnel.py` слушает `127.0.0.1` и `172.17.0.1` на портах `465, 587, 993, 995` и пробрасывает TCP через `CONNECT` на `195.239.140.59:3128` (`mail.hostland.ru` привязан в `/etc/hosts` с маркером `# hostland-tunnel-temp` и в `extra_hosts` у `n8n`/`n8n-eng`).
    * **Откат почтового туннеля (при восстановлении прямого маршрута хостингом):**
      `systemctl disable --now hostland-mail-tunnel.service && sed -i '/hostland-tunnel-temp/d' /etc/hosts && sed -i '/mail\.hostland\.ru/d' /Storage/docker/n8n/docker-compose.yml /Storage/docker/n8n-eng/docker-compose.yml` и пересоздать `n8n` / `n8n-eng` (`docker-compose up -d`).
+8. **Быстрая локализация внешней блокировки IP через VNC (`tcpdump`):**
+   * При массовой недоступности 1С (`tcp://server:1541`) и `Connection timed out during banner exchange` по SSH после ребута ВМ в VNC-консоли проверяются 3 пункта:
+     1. Ресурсы и порты: `free -h`, `ss -tln | grep -E "22|443|1541"`, `curl -Isk https://127.0.0.1 | head -n 3`;
+     2. Исходящий канал и файрвол: `ping -c2 8.8.8.8`, `iptables -L INPUT -n | head -n 10`;
+     3. Приход пакетов извне: `tcpdump -c 3 -ni eth0 port 1541` во время попытки входа в 1С.
+   * Если внутри ВМ всё работает, а `tcpdump` не видит входящих пакетов при доступности по `check-host.net` извне РФ — это внешний бан/фильтрация IP (требуется смена IP или перенаправление трафика).
    * **Статус (05.12.2026):** Туннель штатно откачен после восстановления прямого маршрута до `185.26.123.233`; служба и конфиги сохранены в резерве ([hostland_mail_tunnel.py](file:///C:/Codex/scripts/vps/hostland_mail_tunnel.py), [hostland-mail-tunnel.service](file:///C:/Codex/scripts/vps/hostland-mail-tunnel.service), `*.bak_hostland_tunnel` на VPS).
 
 ---
