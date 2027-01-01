@@ -75,5 +75,7 @@
 - **Фиксация стабильной модели:** Запрещено использовать псевдоним `gemini-flash-latest` из-за частых ошибок 503 в пиковые часы Google. Дефолтом устанавливается проверенная модель `models/gemini-3.6-flash`.
 - **Защита очередей RabbitMQ (Heartbeat Protection):** При обработке тяжелых документов через воркер (`tender_worker.py`) параметр `heartbeat` обязан быть не менее 600 секунд во избежание разрыва сессии с брокером во время длительных вызовов LLM.
 - **Safe Ingestion Guard (Нераспознанные сканы):** Если входной PDF/DOCX содержит нераспознанные сканы без текстового слоя, воркер обязан выставлять флаг `has_unreadable_files` и явно информировать оператора в CRM Битрикс24 о необходимости ручной проверки спецификации.
+- **Деплой на VPS (`/home/mikhail/tender-rag-api`):** Рабочим remote на сервере является `mikhail-origin` (`wlissespanchame370-cyber/tender-rag-api.git`), тогда как `origin` недоступен (`Repository not found`); старый cron `check_deepseek_balance.py` в `crontab` пользователя `mikhail` отключён (перенесён в `tender-worker-prod`). При передаче скриптов с Windows PowerShell в `ssh vps bash -s` обязательно удалять `\r` (CRLF → LF).
+
 
 
