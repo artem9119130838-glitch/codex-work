@@ -77,3 +77,8 @@
 - `wg show wg0` (живые handshake у клиентов с `Дом.ру`, `Ростелеком`, `Tele2`).
 - Вход в 1С у сотрудников + OData `artem.medianasoft.spb.ru`.
 - `Metabase` (`http://<НОВЫЙ_IP>:3000`), `n8n` (`https://n8n.3develop.ru/`), `n8n-eng` (`https://n8n.longwang.kz/`), `wecom-bitrix-gateway` (`:8002/health`), `tender-rag-api-prod` (`:8000`), `pgvector-db` (`10.10.0.1:5433`).
+
+### Статус на локальном ПК (проверено 2027-01-01)
+- `C:\Windows\System32\drivers\etc\hosts`: запись `server` обновлена на `109.248.213.211`.
+- DWH `marketing_db` (`localhost:5432`): восстановлен через SSH-туннель на `vps` (`109.248.213.211`) и закреплён в Планировщике задач Windows (`\VPS_PG_Tunnel_5432`).
+- Внешний блокер DNS: `artem.medianasoft.spb.ru` и `n8n.3develop.ru` уже резолвятся в `109.248.213.211`, но `n8n.longwang.kz` по-прежнему смотрит на старый IP `109.248.170.181`.
