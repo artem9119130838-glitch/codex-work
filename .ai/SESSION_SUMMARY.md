@@ -1,17 +1,17 @@
 # Сводка сессии (2027-01-01)
 
 ## Итог сессии (1 абзац)
-Проведена первичная разведка для синхронизации данных между HP Victus (где работала Анжелика) и Huawei MateBook (Windows, пользователь `Artem`) за период с 7 декабря без внешнего диска. На Victus объём изменений с 07.12.2026 составляет ~90 МБ (`Desktop` ~43 МБ / 110 файлов, `D:\Документы Victus` ~1.1 МБ / 3 файла, `.gemini\antigravity` ~44 МБ); в `C:\Codex` незакоммиченных изменений нет. Прямой SSH до `matebook` (`192.168.1.119`) по Wi-Fi сейчас блокируется активным туннелем `happ-xray` на Victus (порт 22 на MateBook открыт, но локальная подсеть Victus сейчас `192.168.10.171` за роутером **Cudy** `192.168.10.1`). Принято решение сначала настроить местный роутер Cudy (`192.168.10.1`) под VPN (WireGuard/OpenVPN/OpenWrt), отключить `happ-xray` на ноутбуках и выполнить бесшовную синхронизацию по Wi-Fi.
+На VPS `109.248.213.211` успешно добавлен и активирован WireGuard-пир `Cudy_WR1300` (`10.10.0.13/32`, ключ сохранён в [cudy_wg.conf](file:///C:/Codex/codex_personal/cudy_wg.conf)), а также обновлён IP `vps` в `~/.ssh/config` на Victus (`109.248.170.181` ➔ `109.248.213.211`). При настройке роутера Cudy WR1300S (`192.168.10.1`) выявлены расхождения со стоковым UI: при включении WireGuard handshake проходит (`22.25 KiB / 68.41 KiB`), но затем трафик останавливается (`0 packets` в `tcpdump`) и пропадает интернет на всех устройствах (Victus, MateBook, телефон), а в разделе `Политика VPN -> Домен` нет пакетного импорта списка доменов с Keenetic. В локальной сети Cudy (`192.168.10.0/24`) обнаружен Huawei MateBook по MAC `38-18-68-de-16-f6` (IP `192.168.10.210`), но порт 22 пока даёт таймаут. Инцидент зафиксирован в [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) (`INC-2027-01-01-02`).
 
-## Ключевые факты разведки (Victus)
-- **Локальная сеть:** IP Victus `192.168.10.171`, шлюз роутер **Cudy** `192.168.10.1`, активен туннель `happ-xray` (`172.19.0.1`), поэтому отключать Happ на Victus до настройки VPN на роутере нельзя (потеряется связь с API).
-- **Объём изменений на Victus с 07.12.2026:**
-  - `C:\Users\Артем\Desktop`: 110 файлов (42.9 МБ)
-  - `D:\Документы Victus`: 3 файла (1.1 МБ)
-  - `C:\Users\Артем\Documents`: 0 файлов
-  - `C:\Users\Артем\.gemini\antigravity\conversations`: 14 файлов (35.1 МБ)
-  - `C:\Users\Артем\.gemini\antigravity\brain`: 265 файлов (8.8 МБ)
-- **Готовые инструменты:** [CUDY_WR1300_VPN_SETUP.md](file:///C:/Codex/codex_kb/30_runbooks/CUDY_WR1300_VPN_SETUP.md) (готовый runbook настройки Cudy WR1300 с нашим VPS WireGuard в Казахстане и `VPN Policy`), `F:\Mirror_E_Home\fix_paths_for_matebook.py` (логика адаптации путей `.gemini` с `Артем` ➔ `Artem`).
+## Ключевые факты
+- **VPS (`109.248.213.211`):** пир `Cudy_WR1300` (`10.10.0.13/32`, `PublicKey: As5NEePXJsCcrLQC/h19yVIE5rwl0H2/dqNsbVsolxA=`) активен в `wg0`; `ip_forward=1`, `FORWARD ACCEPT`, `MASQUERADE` для `10.10.0.0/24` и `unbound` (`10.10.0.1:53`) работают. Новые VPN-протоколы на VPS не ставить!
+- **Cudy WR1300S (`192.168.10.1`, пароль `82053840`):** SSH (порт 22) закрыт, `/cgi-bin/luci/` отдаёт HTTP 403 при прямом Python-запросе; при включении WireGuard интернет пропадает на всех клиентах.
+- **MateBook:** текущий IP в сети Cudy `192.168.10.210` (MAC `38-18-68-de-16-f6`), `ssh Artem@192.168.10.210` пока уходит в таймаут (проверить профиль «Частная сеть» / Firewall на MateBook или локальный маршрут мимо `happ-xray` на Victus).
 
-## Промпт для следующей сессии
-> Проверь [AGENTS.md](file:///C:/Codex/AGENTS.md), [.ai/SESSION_SUMMARY.md](file:///C:/Codex/.ai/SESSION_SUMMARY.md) и [CUDY_WR1300_VPN_SETUP.md](file:///C:/Codex/codex_kb/30_runbooks/CUDY_WR1300_VPN_SETUP.md). Помоги настроить роутер Cudy (`192.168.10.1`) по этому runbook (поднять WireGuard до нашего VPS в Казахстане и `VPN Policy`), чтобы отключить Happ VPN на обоих ноутбуках и синхронизировать по Wi-Fi документы и чаты `.gemini` с 07.12.2026 между HP Victus и Huawei MateBook без дублей.
+## Промпты для следующих сессий
+
+### Чат 1 — Диагностика и настройка Cudy WR1300S
+> Проверь [AGENTS.md](file:///C:/Codex/AGENTS.md), [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md) (INC-2027-01-01-02) и [CUDY_WR1300_VPN_SETUP.md](file:///C:/Codex/codex_kb/30_runbooks/CUDY_WR1300_VPN_SETUP.md). На VPS `109.248.213.211` уже добавлен пир `10.10.0.13/32` ([cudy_wg.conf](file:///C:/Codex/codex_personal/cudy_wg.conf)), handshake проходит, но при включении WireGuard на роутере Cudy WR1300S (`192.168.10.1`, пароль `82053840`) пропадает интернет на всех устройствах (Victus, MateBook, телефон), а в `Политика VPN -> Домен` нельзя импортировать список доменов с Keenetic. Новые VPN на VPS (OpenVPN и т.п.) ставить ЗАПРЕЩЕНО (риск блокировки IP РКН). Помоги разобраться, почему на Keenetic с тем же WireGuard всё работает, а на Cudy WR1300S пропадает интернет, и доведи настройку Cudy до стабильной работы.
+
+### Чат 2 — Синхронизация Victus и MateBook по Wi-Fi
+> Проверь [AGENTS.md](file:///C:/Codex/AGENTS.md) и [.ai/SESSION_SUMMARY.md](file:///C:/Codex/.ai/SESSION_SUMMARY.md). Помоги синхронизировать по Wi-Fi документы и чаты `.gemini` с 07.12.2026 между HP Victus (`192.168.10.171`, `Desktop` ~43 МБ / 110 файлов, `D:\Документы Victus` ~1.1 МБ / 3 файла, `.gemini\antigravity` ~44 МБ с адаптацией путей `Артем` ➔ `Artem` по логике `F:\Mirror_E_Home\fix_paths_for_matebook.py`) и Huawei MateBook (`192.168.10.210`, MAC `38-18-68-de-16-f6`, пользователь `Artem`) без дублей. Учти, что на Victus активен `happ-xray`, а `ssh Artem@192.168.10.210` пока даёт таймаут (нужно проверить профиль сети «Частная сеть» / Firewall на MateBook и маршрут до `192.168.10.210` мимо Happ).
