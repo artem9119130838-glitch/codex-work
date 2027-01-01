@@ -179,6 +179,7 @@
    * **Почтовый туннель (`hostland-mail-tunnel.service`):** `/usr/local/bin/hostland_mail_tunnel.py` слушает `127.0.0.1` и `172.17.0.1` на портах `465, 587, 993, 995` и пробрасывает TCP через `CONNECT` на `195.239.140.59:3128` (`mail.hostland.ru` привязан в `/etc/hosts` с маркером `# hostland-tunnel-temp` и в `extra_hosts` у `n8n`/`n8n-eng`).
    * **Откат почтового туннеля (при восстановлении прямого маршрута хостингом):**
      `systemctl disable --now hostland-mail-tunnel.service && sed -i '/hostland-tunnel-temp/d' /etc/hosts && sed -i '/mail\.hostland\.ru/d' /Storage/docker/n8n/docker-compose.yml /Storage/docker/n8n-eng/docker-compose.yml` и пересоздать `n8n` / `n8n-eng` (`docker-compose up -d`).
+   * **Статус (05.12.2026):** Туннель штатно откачен после восстановления прямого маршрута до `185.26.123.233`; служба и конфиги сохранены в резерве ([hostland_mail_tunnel.py](file:///C:/Codex/scripts/vps/hostland_mail_tunnel.py), [hostland-mail-tunnel.service](file:///C:/Codex/scripts/vps/hostland-mail-tunnel.service), `*.bak_hostland_tunnel` на VPS).
 
 ---
 

@@ -1,30 +1,21 @@
-# Сводка сессии (2026-12-21 — 2027-01-01)
+# Сводка сессии (2026-12-04 — 2026-12-05, закрытие 2027-01-01)
 
-## Краткий итог (1 абзац)
-В данной сессии актуализирован и восстановлен конвейер автоматической реанимации лидов 1С (`projects/lead_reactivation`) на VPS: на сервер задеплоена актуальная версия `app/` и пересобран контейнер `onec_sync_daemon`, проведены `--dry-run` и два боевых прогона по 10 черновиков (21 и 26 декабря 2026 г.), а также выявлена и устранена причина срыва утреннего `cron` 22–26 декабря (исчерпание лимита DeepSeek `20/20` почасовым `run_summaries_batch` на фоне гео-блокировки Gemini). Работа завершена стабильным сохранением черновиков в `Drafts` (`sales@longwang.ru`), обновлением лимитов в `llm_service.py` до `100/200` и фиксацией антирецидивного инцидента в `LEAD_REACTIVATION_POLICY.md`.
+## Итог сессии (1 абзац)
+Проведена диагностика прямого маршрута с VPS `109.248.170.181` до почтового сервера Hostland (`mail.hostland.ru` / `185.26.123.233`) и проверка квот LLM для конвейера реактивации `app.run_daily_reactivation` в `onec_sync_daemon`. После подтверждения поддержки Hostland и повторной проверки `mtr` (ICMP и TCP `993` — `0.0% Loss`, `RTT ~61–63 ms`) выполнен штатный откат временного туннеля `hostland-mail-tunnel.service` с пересозданием контейнеров `n8n` и `n8n-eng` без удаления сетей, а файлы туннеля сохранены в резерве на VPS и в репозитории. Почтовая инфраструктура переведена обратно на прямой маршрут и проверена, сессия завершена.
 
----
+## Выполненные задачи (подтверждённые факты)
+- **Диагностика и откат `hostland-mail-tunnel.service` (04–05.12.2026):**
+  - Выполнена проверка прямого маршрута `mtr` (ICMP и TCP `993` до `185.26.123.233` — `0.0% Loss`), TLS-хендшейка и баннеров `993`/`465`/`587`, а также прямого IMAP-логина (`i_li@longwang.ru`, `sales@longwang.ru`).
+  - Выполнен откат на VPS `109.248.170.181`: созданы бэкапы `/etc/hosts.bak_hostland_tunnel` и `docker-compose.yml.bak_hostland_tunnel` (`n8n`, `n8n-eng`), удалена запись `# hostland-tunnel-temp` из `/etc/hosts` и `mail.hostland.ru:172.17.0.1` из `extra_hosts`, контейнеры пересозданы через `docker-compose up -d --force-recreate`, служба `hostland-mail-tunnel.service` отключена (`systemctl disable --now`).
+  - Выполнена post-failure верификация резолва `mail.hostland.ru -> 185.26.123.233` на хосте и в контейнерах `n8n`, `n8n-eng`, `onec_sync_daemon`, а также прямого TLS-подключения к портам `993` и `465`.
+- **Резерв и документация:**
+  - Зеркалированы резервные файлы [hostland_mail_tunnel.py](file:///C:/Codex/scripts/vps/hostland_mail_tunnel.py) и [hostland-mail-tunnel.service](file:///C:/Codex/scripts/vps/hostland-mail-tunnel.service), зарегистрированы в [VPS_SCRIPTS_MANIFEST.md](file:///C:/Codex/scripts/vps/VPS_SCRIPTS_MANIFEST.md).
+  - Обновлены [INCIDENTS_LOG.md](file:///C:/Codex/codex_kb/00_control/INCIDENTS_LOG.md#L618-L634) (`INC-2026-12-03`) и [INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md).
+- **Срез квот LLM для `app.run_daily_reactivation` (на момент проверки 04.12.2026):**
+  - В контейнере `onec_sync_daemon` (`LLM_PROVIDER=deepseek`): ключ DeepSeek (`sk-dbd...0082`) был `ACTIVE (200)` с балансом `0.76 USD`; 3 ключа Gemini возвращали `429` (квота исчерпана), 1 ключ Gemini — `401` (`API key not valid`). *Требуется актуальная перепроверка на текущую дату.*
 
-## Выполненные задачи и артефакты
-1. **Деплой и актуализация `onec_sync_daemon` на VPS (`2026-12-21`):**
-   - В контейнере работала устаревшая 582-строчная версия `run_daily_reactivation.py` без `--dry-run`, `--max-daily-drafts` и `--active-limit`. Код `app/` синхронизирован на VPS (`/root/n8n_email_ai/app`), контейнер пересобран (актуальные 1014 строк).
-   - Выполнен `--dry-run` (`164 483` токенов `deepseek-chat`) и боевой прогон на **10 черновиков** (`326 388` токенов, ~$0.05).
-2. **Расследование и устранение срыва утренних черновиков в `cron` (`2026-12-26`):**
-   - По `/var/log/reactivation_cron.log` установлено, что почасовой `run_summaries_batch` сжигал лимит саммари DeepSeek (`20/20`) до `09:00`, а Gemini в контейнере падал с `400 User location is not supported` / `404` (`gemini-2.5-flash-lite`), из-за чего утренний `run_daily_reactivation` падал с `Exhausted all configured LLM providers`.
-   - В [llm_service.py](file:///C:/Codex/projects/lead_reactivation/app/services/llm_service.py#L486-L496) суточные лимиты DeepSeek увеличены с `20/50` до **`100` (саммари) / `200` (всего)**, контейнер `onec_sync_daemon` пересобран.
-   - В `crontab` на VPS отключён почасовой `run_summaries_batch` (бэкап `/tmp/crontab.bak_20261226`).
-   - Проведён боевой прогон на **10 черновиков** в `Drafts` (`114 335` токенов `deepseek-chat`, ~$0.017).
-3. **Документация и антирецидивный лог:**
-   - Обновлён [LEAD_REACTIVATION_POLICY.md](file:///C:/Codex/projects/lead_reactivation/LEAD_REACTIVATION_POLICY.md) (лимиты `100/200` и запись об инциденте 22–26.12.2026).
+## Открытые задачи и наблюдения
+- При необходимости перепроверить текущий баланс DeepSeek и статус ключей Gemini через канонический скрипт `py projects/metabase_analytics/scripts/audit_llm_keys.py --db-sync`.
 
----
-
-## Lessons Learned (Критические уроки)
-* **Разделение квот `run_summaries_batch` и `run_daily_reactivation`:** нельзя запускать фоновый `run_summaries_batch` каждый час на общем суточном счётчике DeepSeek, пока резервный Gemini в контейнере недоступен.
-* **Права `docker exec` в `onec_sync_daemon`:** ручные запуски `run_daily_reactivation` нужно выполнять от root (`docker exec -u 0 onec_sync_daemon ...`), так как под `appuser` (UID 1000) таймаутится соединение к `mail.hostland.ru:993` и нет прав на запись в `/app/logs/`.
-* **Контроль версии в Docker-образе:** `onec_sync_daemon` собирается через `COPY . .` (без bind-mount `app/`), поэтому после правок кода в `projects/lead_reactivation/app/` обязателен пересбор сервиса `onec_sync`.
-
----
-
-## Промпт продолжения (Handoff Prompt)
-> Перед началом работы проверь актуальность правил (`AGENTS.md`) и ознакомься с [LEAD_REACTIVATION_POLICY.md](file:///C:/Codex/projects/lead_reactivation/LEAD_REACTIVATION_POLICY.md). Проверь логи утреннего `cron` (`/var/log/reactivation_cron.log`) на VPS и состояние `Drafts` в `sales@longwang.ru`; при исчерпании пула новых контактов в `clients_intel` подготовь пачку из 10–100 холодных лидов через `py projects/lead_reactivation/scripts/ingest_1c_cold_leads.py --dry-run`.
+## Промпт для следующей сессии
+> На старте проверь размер и целостность [AGENTS.md](file:///C:/Codex/AGENTS.md), подтяни обновления из `origin/master` и для проверки квот LLM или состояния VPS используй [INFRA_VPS_POLICY.md](file:///C:/Codex/codex_kb/20_domains/infra_vps/INFRA_VPS_POLICY.md) и `audit_llm_keys.py`. Соблюдай pre-flight дисциплину контура и перед любыми изменениями на сервере или в БД согласуй план в режиме `--dry-run`.

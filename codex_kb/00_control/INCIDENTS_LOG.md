@@ -631,6 +631,11 @@
   2. Выявлен аналогичный обрыв маршрута с VPS до `*.bitrix24.ru` (после 8-го хопа `185.0.12.223`) и `1cdialog.com` (таймаут), а также отсутствие `inetcfg.xml` в реальном `ConfLocation=/opt/1cv8/conf/`.
   3. На VPS развёрнут локальный маршрутизирующий **Squid (`:3129`)** с `iptables`-защитой (через `195.239.140.59:3128` только `.bitrix24.ru`, `.1c.ru`, `.1cdialog.com`; остальной трафик напрямую) и подключены `n8n`, `n8n-eng`, `wecom-bitrix-gateway`, `onec_sync_daemon`, `crontab` и 1С (`override.conf` + `/opt/1cv8/conf/inetcfg.xml`).
   4. На прокси `195.239.140.59:3128` открыты почтовые порты `465, 587, 993, 995` для `109.248.170.181`, а на VPS поднят обратимый туннель `hostland-mail-tunnel.service` (`/usr/local/bin/hostland_mail_tunnel.py`, `127.0.0.1` + `172.17.0.1`, с привязкой `mail.hostland.ru` в `/etc/hosts` и `extra_hosts` в `n8n`/`n8n-eng`). Валидность TLS `*.hostland.ru` и работа IMAP/SMTP/1С:Диалог/Битрикс24 подтверждены.
+  5. **Восстановление и откат (05.12.2026):** Вышестоящий провайдер Hostland устранил обрыв маршрута; проверка `mtr` (ICMP и TCP `993`) до `185.26.123.233` показала `0.0% Loss` (`RTT ~61–63 ms`), прямой TLS/IMAP/SMTP работает штатно. Выполнен штатный откат: `hostland-mail-tunnel.service` отключён (`systemctl disable --now`), удалены временные привязки из `/etc/hosts` и `extra_hosts` в `n8n`/`n8n-eng` (с пересозданием через `docker-compose up -d --force-recreate`).
+* **Резерв на случай рецидива:**
+  - Локальное зеркало в репозитории: [hostland_mail_tunnel.py](file:///C:/Codex/scripts/vps/hostland_mail_tunnel.py) и [hostland-mail-tunnel.service](file:///C:/Codex/scripts/vps/hostland-mail-tunnel.service).
+  - На VPS сохранены файлы службы (`/usr/local/bin/hostland_mail_tunnel.py`, `/etc/systemd/system/hostland-mail-tunnel.service`) и резервные конфиги с туннелем: `/etc/hosts.bak_hostland_tunnel`, `/Storage/docker/n8n/docker-compose.yml.bak_hostland_tunnel`, `/Storage/docker/n8n-eng/docker-compose.yml.bak_hostland_tunnel`.
+  - Быстрое повторное включение на VPS (при согласовании): `systemctl enable --now hostland-mail-tunnel.service`, добавить `127.0.0.1 mail.hostland.ru # hostland-tunnel-temp` в `/etc/hosts` и `mail.hostland.ru:172.17.0.1` в `extra_hosts` (`n8n`/`n8n-eng` + `docker-compose up -d --force-recreate`).
 
 ---
 

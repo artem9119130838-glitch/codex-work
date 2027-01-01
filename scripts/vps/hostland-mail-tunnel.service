@@ -1,0 +1,14 @@
+[Unit]
+Description=Reversible TCP Tunnel for mail.hostland.ru via RU Proxy
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/hostland_mail_tunnel.py
+Restart=always
+RestartSec=3
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

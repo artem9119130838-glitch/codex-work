@@ -17,6 +17,8 @@
 | `auto_deploy.sh` | `/root/tender-rag-api/scripts/auto_deploy.sh` | `755` | 2311 B | Автодеплой tender-rag-api по крону |
 | `deploy-tender.sh` | `/usr/local/bin/deploy-tender.sh` | `755` | 871 B | Скрипт деплоя тендерного сервиса без удаления сети |
 | `n8n-sqlite-auto-vacuum.sh` | `/usr/local/bin/n8n-sqlite-auto-vacuum.sh` | `755` | 702 B | Сжатие и очистка SQLite баз данных n8n без WAL |
+| `hostland_mail_tunnel.py` | `/usr/local/bin/hostland_mail_tunnel.py` | `644` | — | **Резерв (отключён 05.12.2026):** TCP-туннель для `mail.hostland.ru` через `195.239.140.59:3128` |
+| `hostland-mail-tunnel.service` | `/etc/systemd/system/hostland-mail-tunnel.service` | `644` | — | **Резерв (`disabled`):** systemd unit туннеля `hostland_mail_tunnel.py` |
 
 ## Активное расписание Crontab на VPS
 ```cron
